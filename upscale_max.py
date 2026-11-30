@@ -118,7 +118,10 @@ def run_clip(src, dst, info, clip_work):
         if free_gb() < 5:
             log("DISK LOW - abort"); return False
         if info["h"] >= 2000:  # already 4K: no ESRGAN, direct segment
-            r = enc_seg(["-ss", f"{start:.3f}", "-i", str(src), "-t", f"{seg_dur:.3f}"],
+            # Output seek: input seek drops ~8 frames at segment starts
+            # on this source (592/600 per segment, ext12 FAIL 2026-11-30);
+            # output seek counts exact (verified seg@100s: 600 vs 592).
+            r = enc_seg(["-i", str(src), "-ss", f"{start:.3f}", "-t", f"{seg_dur:.3f}"],
                         info["fps"], seg_dur, seg)
             if r.returncode != 0 or not seg_ok(seg, round(seg_dur * 60)):
                 log(f"seg FAIL {src.name} {si} {(r.stderr or '')[-200:]}"); return False
