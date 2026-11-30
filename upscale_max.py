@@ -98,6 +98,10 @@ def enc_seg(inp_args, src_fps, seg_dur, seg):
     return subprocess.run(cmd, capture_output=True, text=True)
 
 def run_clip(src, dst, info, clip_work):
+    # Direct-4K branch writes segments into clip_work without the
+    # fin/fout mkdir the ESRGAN branch does - create it up front
+    # (ext12 failed 2026-11-26: seg_0000.mp4 No such file or directory).
+    clip_work.mkdir(parents=True, exist_ok=True)
     bounds = []
     t = 0.0
     while t < info["dur"] - 0.05:
