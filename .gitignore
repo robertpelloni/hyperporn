@@ -76,3 +76,6 @@ _max1080/
 # SQLite transient sidecars (never commit)
 *.db-shm
 *.db-wal
+
+# pipeline outputs (regenerable, lives on M: via junction)
+pipeline/out/
