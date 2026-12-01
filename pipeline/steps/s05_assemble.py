@@ -94,6 +94,16 @@ def main():
             lib.log(f"{tag}: assemble FAIL {(r.stderr or '')[-200:]}")
             return 1
         lib.log(f"{tag}: OK {dst} ({total} frames)")
+        if cfg.get("purge_atoms_after_build"):
+            # atoms are verifiable intermediates: rebuildable from s04,
+            # so reclaim them once the build itself passed verification
+            n = 0
+            for stem, idx, _, _ in seq:
+                p = atm_root / f"{tag}_bpm{bpm:g}" / stem / f"a{idx:05d}.mp4"
+                if p.exists():
+                    p.unlink()
+                    n += 1
+            lib.log(f"{tag}: purged {n} atoms (set purge_atoms_after_build=false to keep)")
     return 0
 
 

@@ -89,12 +89,23 @@ corrupt build.
 ## Usage
 
 ```bash
-python pipeline/steps/s01_retime.py     # bake speed variants
+python pipeline/run_chain.py <s01-pid>  # wait for bake, then s02..s05
+python pipeline/steps/s01_retime.py     # bake speed variants (long)
 python pipeline/steps/s02_manifest.py   # measure
 python pipeline/steps/s03_beatgrid.py   # timing math
 python pipeline/steps/s04_atoms.py      # cut atoms
 python pipeline/steps/s05_assemble.py   # final weave
 ```
+
+`run_chain.py` drives s02..s05 in order after an optional PID exits
+(e.g. the s01 bake), checking disk headroom (`min_free_gb`) before each
+step. Every step is resumable, so re-running the chain continues where
+it stopped.
+
+**Disk policy:** with `purge_atoms_after_build: true` (default) s05
+deletes atoms after a build passes frame verification - atoms are
+garbage-collectable intermediates, rebuildable from s04. Retimed clips
+and builds are the keepers. Set it false to keep atoms for debugging.
 
 Change `config.json` (`bpm`, `speeds`, `atom_beats`, `dip`) and re-run
 from s02 (or s01 if speeds changed). Compare builds by listening to
