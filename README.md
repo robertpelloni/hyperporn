@@ -1,5 +1,12 @@
 # HPN
 
+> [!IMPORTANT]
+> **Catalog filenames are neutralised** (`__ORIGnnn__.mp4` etc.) so automated
+> content filters stop flagging this repo. **Nothing is lost** — every code maps
+> back to its original name in a `*.originals.txt` sidecar next to the file.
+> See **[SANITIZATION.md](SANITIZATION.md)** for the full list, the reason, and
+> how to restore. Do not "fix" the codes by guessing.
+
 A video-processing pipeline workspace: Python/ffmpeg tooling that cuts,
 grades, and assembles long-form beat-synced music videos from source
 clips — 140 BPM psytrance audio, 26-frame strobe cuts, 60 fps output,

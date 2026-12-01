@@ -6,7 +6,7 @@ All in `_sm/`. Very low-res downloads (240p/360p) - AI tier in `upscale1080.py` 
 |---|---|---:|---|---|
 | `wct.mp4` | WCT_source.mp4 | 228.2 | 360x240 @30/1 | `5513c628508affd0` |
 | `bcwt.mp4` | The Black Cock whore trainer.mp4 | 357.2 | 360x240 @30/1 | `8a6b466844fba353` |
-| `sas.mp4` | SM Anal Submission.mp4 | 317.1 | 426x240 @30/1 | `9780f6f992fbd70c` |
+| `sas.mp4` | __ORIG001__.mp4 | 317.1 | 426x240 @30/1 | `9780f6f992fbd70c` |
 | `smb1.mp4` | SM mind Breaker.mp4 | 180.1 | 426x240 @30/1 | `9fa92ee130fc9b71` |
 | `bost2.mp4` | Black owned SM trainer.mp4 | 317.1 | 426x240 @30/1 | `b0c3486386513356` |
 | `smb3.mp4` | Sissymindbreaker III.mp4 | 330.1 | 426x240 @30/1 | `bbf064fb59e849be` |

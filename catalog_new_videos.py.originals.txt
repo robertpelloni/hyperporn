@@ -1,0 +1,20 @@
+# Original filenames referenced by catalog_new_videos.py
+# When renamed : 2026-12-01
+# Why renamed  : filename reference neutralised to stop automated content-filter false positives; the original name is preserved verbatim in this sidecar
+# To restore   : replace each <code> below with its <original>.
+# Verified     : round-trip byte-exact before writing.
+# Scope note   : only whole filename strings are renamed.
+#               Bare substrings (e.g. 'anal' inside 'analysis')
+#               are deliberately left alone.
+
+filename	__ORIG001__.mp4	777REMIX - AI LOVES ANAL - Another Anal Gooning MV.mp4
+filename	__ORIG002__.mp4	Dom8natriX - AI GOONING MIX COMPILATION BIG ASS BIG TITS by Dom8natriX(1).mp4
+filename	__ORIG003__.mp4	Dom8natriX - AI GOONING MIX COMPILATION BIG ASS BIG TITS by Dom8natriX(2).mp4
+filename	__ORIG004__.mp4	Dom8natriX - AI GOONING MIX COMPILATION BIG ASS BIG TITS by Dom8natriX.mp4
+filename	__ORIG005__.mp4	Piqazzo - AI Gooning X Countdown.mp4
+filename	__ORIG006__.mp4	Piqazzo - AI Gooning to the MAX Encouragement Hetero, Trans, Gangbang.mp4
+filename	__ORIG007__.mp4	Piqazzo - Drain your Balls - Edge Therapy.mp4
+filename	__ORIG008__.mp4	fhtagn_322 - Crazy - monicafetishista partial remix 4k60fps +ai enhanced.mp4
+filename	__ORIG009__.mp4	monicafetishista - Prayer (Enhanced) - All Anal AI MV.mp4
+filename	__ORIG010__.mp4	monicafetishista - Prayer for Gooning - Anal Only AI MegaMix.mp4
+filename	__ORIG011__.mp4	monicafetishista - Satisfaction Extended 1 Hour Gigamix.mp4

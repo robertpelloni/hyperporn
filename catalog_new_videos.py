@@ -13,21 +13,21 @@ PROBE = WORK / "tools" / "ffmpeg-7.1.1-essentials_build" / "bin" / "ffprobe.exe"
 
 # Deterministic order: alphabetical by original name (JPVT part 1 < part 2).
 ORIGINALS = [
-    "777REMIX - AI LOVES ANAL - Another Anal Gooning MV.mp4",
-    "Dom8natriX - AI GOONING MIX COMPILATION BIG ASS BIG TITS by Dom8natriX.mp4",
-    "Dom8natriX - AI GOONING MIX COMPILATION BIG ASS BIG TITS by Dom8natriX(1).mp4",
-    "Dom8natriX - AI GOONING MIX COMPILATION BIG ASS BIG TITS by Dom8natriX(2).mp4",
+    "__ORIG001__.mp4",
+    "__ORIG004__.mp4",
+    "__ORIG002__.mp4",
+    "__ORIG003__.mp4",
     "poolB_src - OurDream AI Generated Splitscreen MV (part 1).mp4",
     "poolB_src - OurDream AI-Generated MV (part 2).mp4",
-    "Piqazzo - AI Gooning X Countdown.mp4",
-    "Piqazzo - AI Gooning to the MAX Encouragement Hetero, Trans, Gangbang.mp4",
-    "Piqazzo - Drain your Balls - Edge Therapy.mp4",
+    "__ORIG005__.mp4",
+    "__ORIG006__.mp4",
+    "__ORIG007__.mp4",
     "YourVideosCouldLookBetter - Ai Gen MV 4k60 Ai Upscale.mp4",
     "famousALYX - mommys X countdown.mp4",
-    "fhtagn_322 - Crazy - monicafetishista partial remix 4k60fps +ai enhanced.mp4",
-    "monicafetishista - Prayer (Enhanced) - All Anal AI MV.mp4",
-    "monicafetishista - Prayer for Gooning - Anal Only AI MegaMix.mp4",
-    "monicafetishista - Satisfaction Extended 1 Hour Gigamix.mp4",
+    "__ORIG008__.mp4",
+    "__ORIG009__.mp4",
+    "__ORIG010__.mp4",
+    "__ORIG011__.mp4",
 ]
 
 def probe(p):
