@@ -14,3 +14,8 @@
   _sm/*.mp4 and _ai/*.mp4 source filenames to neutral codes (queue holds
   them in memory mid-run; rerun tests after). _sm/ytdl-archive.txt and
   G:\hyperporn\catalog.db keep origin IDs by design (dedupe/audit).
+
+- Speed/BPM pipeline (pipeline/): s01 retiming bake RUNNING in background
+  (PID 48800, BelowNormal). Then s02 manifest -> s03 beatgrid -> s04 atoms
+  -> s05 assemble. BPM + speeds are config knobs (config.json); compare
+  builds/1x_bpm140 vs 1.15x_bpm140 vs 1.25x_bpm140 and pick.

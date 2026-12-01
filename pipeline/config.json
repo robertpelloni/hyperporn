@@ -1,0 +1,34 @@
+{
+  "_doc": "Speed-variant + BPM-strobe pipeline config. All timing derives from these numbers; scripts never hardcode them. See pipeline/README.md.",
+
+  "bpm": 140.0,
+  "speeds": [1.0, 1.15, 1.25],
+
+  "source": {
+    "a": "_max1080/_sm",
+    "b": "_max1080/_ai"
+  },
+
+  "fps_mode": "drop",
+
+  "atom_beats": { "a": 1, "b": 1 },
+
+  "dip": {
+    "floor": 0.188,
+    "position": "center"
+  },
+
+  "encoder": {
+    "codec": "h264_nvenc",
+    "preset": "p5",
+    "cq": 18
+  },
+
+  "paths": {
+    "retimed": "pipeline/out/retimed",
+    "manifest": "pipeline/out/manifest",
+    "beatgrid": "pipeline/out/beatgrid",
+    "atoms": "pipeline/out/atoms",
+    "builds": "pipeline/out/builds"
+  }
+}
