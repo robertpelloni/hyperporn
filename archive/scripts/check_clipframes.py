@@ -1,7 +1,7 @@
 import subprocess
 from pathlib import Path
 
-OUTDIR = Path(r"C:\Users\hyper\Videos\sissymaker\liveset60_strobe")
+OUTDIR = Path(r"C:\Users\hyper\Videos\SM_series\liveset60_strobe")
 
 def nframes(p):
     r = subprocess.run(

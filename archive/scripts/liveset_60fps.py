@@ -1,23 +1,23 @@
 #!/usr/bin/env python3
-"""Liveset mashup at 60fps: sissymaker 1-9 x wet dream, AJJA liveset audio."""
+"""Liveset mashup at 60fps: SM_series 1-9 x pool_B dream, AJJA liveset audio."""
 import subprocess, sys, shutil
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-SISSY_DIR = Path(r"C:\Users\hyper\Videos\sissymaker")
+SISSY_DIR = Path(r"C:\Users\hyper\Videos\SM_series")
 MUSIC = Path(r"C:\Users\hyper\Music")
 AUDIO = MUSIC / "Ajja 2026 (Modern Psytrance of Today) @DimensionFestivalNZ.mp3"
-WET = SISSY_DIR / "JPVT1109 - Wet Dreams AI Goon Therapy (parts 1-15).mp4"
-SISSY = [
-    SISSY_DIR / "Sissy Maker 1 by Emperor Hypnos (1).mp4",
-    SISSY_DIR / "Emperor Hypnos Sissymaker II (1).mp4",
-    SISSY_DIR / "EmperorHypnos - Sissy Maker III [720p].mp4",
-    SISSY_DIR / "Sissy Maker IV by Emperor Hypnos (1).mp4",
-    SISSY_DIR / "Sissymaker 5 - EmperorHypnos.mp4",
-    SISSY_DIR / "Sissy Maker 6 by Emperor Hypnos (1).mp4",
-    SISSY_DIR / "Sissymaker 7 BBC edition.mp4",
-    SISSY_DIR / "Sissymaker 8 - Rapture PMV (1).mp4",
-    SISSY_DIR / "SissyMaker 9 - Breed Black PMV (1).mp4",
+pool_B = SISSY_DIR / "JPVT1109 - pool_B Dreams AI G Therapy (parts 1-15).mp4"
+SM = [
+    SISSY_DIR / "SM_series 1 by EH_studio (1).mp4",
+    SISSY_DIR / "EH_studio SM_series II (1).mp4",
+    SISSY_DIR / "EH_studio - SM_series III [720p].mp4",
+    SISSY_DIR / "SM_series IV by EH_studio (1).mp4",
+    SISSY_DIR / "SM_series 5 - EH_studio.mp4",
+    SISSY_DIR / "SM_series 6 by EH_studio (1).mp4",
+    SISSY_DIR / "SM_series 7 BB edition.mp4",
+    SISSY_DIR / "SM_series 8 - Rapture MV (1).mp4",
+    SISSY_DIR / "SM_series 9 - Breed Black MV (1).mp4",
 ]
 W, H, FPS = 1280, 720, 60
 PSY_BPM = 140.0
@@ -44,8 +44,8 @@ def build(clip_dur: float, frames: int, tag: str, out_name: str, workers: int = 
     final = SISSY_DIR / out_name
     print(f"\n=== {tag}: clip={clip_dur:.6f}s frames={frames} ===", flush=True)
 
-    sissy_dur = [(p, probe(p)) for p in SISSY]
-    wet_dur = probe(WET)
+    sissy_dur = [(p, probe(p)) for p in SM]
+    wet_dur = probe(pool_B)
     audio_dur = probe(AUDIO)
     sissy_total = sum(d for _, d in sissy_dur)
     n_clips = int(audio_dur / clip_dur) + 1
@@ -60,7 +60,7 @@ def build(clip_dur: float, frames: int, tag: str, out_name: str, workers: int = 
             src, start = sissy_at(sissy_dur, sissy_total, (i // 2) * clip_dur)
         else:
             start = ((i // 2) * clip_dur) % wet_dur
-            src = WET
+            src = pool_B
         out = out_dir / f"clip_{i:06d}.mp4"
         if out.exists() and out.stat().st_size > 2000:
             return i, 0, ""
@@ -148,13 +148,13 @@ if __name__ == "__main__":
     # frames at 60fps
     if which == "14beats":
         build(clip_dur=14.0 * (60.0 / PSY_BPM), frames=360, tag="14beats",
-              out_name="Ajja_Liveset3h_Sissymaker_WetDream_14BEATS_60fps.mp4")
+              out_name="Ajja_Liveset3h_SM_series_WetDream_14BEATS_60fps.mp4")
     elif which == "14bpm":
         build(clip_dur=60.0 / 14.0, frames=257, tag="14bpm",
-              out_name="Ajja_Liveset3h_Sissymaker_WetDream_14bpm_60fps.mp4")
+              out_name="Ajja_Liveset3h_SM_series_WetDream_14bpm_60fps.mp4")
     elif which == "strobe":
         build(clip_dur=60.0 / PSY_BPM, frames=26, tag="strobe",
-              out_name="Ajja_Liveset3h_Sissymaker_WetDream_STROBE140_60fps.mp4",
+              out_name="Ajja_Liveset3h_SM_series_WetDream_STROBE140_60fps.mp4",
               workers=10)
     else:
         print("usage: 14beats|14bpm|strobe")

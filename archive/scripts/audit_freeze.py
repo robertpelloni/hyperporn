@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Freeze-check second-half sissymaker clips across all six livesets."""
+"""Freeze-check second-half SM_series clips across all six livesets."""
 import hashlib, subprocess
 from pathlib import Path
 
-work = Path(r"C:\Users\hyper\Videos\sissymaker")
+work = Path(r"C:\Users\hyper\Videos\SM_series")
 files = {
-    "BEATS-orig": work / "Ajja_Liveset3h_Sissymaker_WetDream_14BEATS_60fps.mp4",
-    "BEATS-FADE": work / "Ajja_Liveset3h_Sissymaker_WetDream_14BEATS_60fps_FADE.mp4",
-    "14bpm-orig": work / "Ajja_Liveset3h_Sissymaker_WetDream_14bpm_60fps.mp4",
-    "14bpm-FADE": work / "Ajja_Liveset3h_Sissymaker_WetDream_14bpm_60fps_FADE.mp4",
-    "STROBE-orig": work / "Ajja_Liveset3h_Sissymaker_WetDream_STROBE140_60fps.mp4",
-    "STROBE-FADE": work / "Ajja_Liveset3h_Sissymaker_WetDream_STROBE140_60fps_FADE.mp4",
+    "BEATS-orig": work / "Ajja_Liveset3h_SM_series_WetDream_14BEATS_60fps.mp4",
+    "BEATS-FADE": work / "Ajja_Liveset3h_SM_series_WetDream_14BEATS_60fps_FADE.mp4",
+    "14bpm-orig": work / "Ajja_Liveset3h_SM_series_WetDream_14bpm_60fps.mp4",
+    "14bpm-FADE": work / "Ajja_Liveset3h_SM_series_WetDream_14bpm_60fps_FADE.mp4",
+    "STROBE-orig": work / "Ajja_Liveset3h_SM_series_WetDream_STROBE140_60fps.mp4",
+    "STROBE-FADE": work / "Ajja_Liveset3h_SM_series_WetDream_STROBE140_60fps_FADE.mp4",
 }
 
 def grab(f, t):
@@ -19,7 +19,7 @@ def grab(f, t):
     return hashlib.md5(png.read_bytes()).hexdigest()[:10]
 
 # For each file sample 5 frames spanning one full clip at a second-half timestamp
-# 14BEATS clip=6s at t=8000 (clip index 1333, sissy if even? 1333 odd=wet). use 8004 => 1334 even sissy
+# 14BEATS clip=6s at t=8000 (clip index 1333, SM if even? 1333 odd=pool_B). use 8004 => 1334 even SM
 # 14bpm clip=4.2857 at t=8000
 # strobe clip=0.4333
 tests = {

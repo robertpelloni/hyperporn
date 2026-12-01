@@ -2,13 +2,13 @@
 """v9 extension: apply the prior pipeline processes to ext01..ext15 and
 append them after the v8 master.
 
-Per new file (finished PMVs, used whole like wet_gop26 was):
+Per new file (finished MVs, used whole like poolB_gop26 was):
   scale/pad to 1280x720, fps=60, GOP 26, 26-frame triangular strobe mask
   (mask_p26_fixed.mp4, RGB multiply, same filter as build_v8_full.py),
-  own audio kept as AAC 192k/48k (same as hyperporn_v8_autodj.mp4).
+  own audio kept as AAC 192k/48k (same as v8_autodj.mp4).
 Resumable: a segment whose frame count is within 120 frames of
 duration*60 is skipped. Final: concat demuxer -c copy of
-hyperporn_v8_autodj.mp4 + all segments -> hyperporn_v9_extended.mp4
+v8_autodj.mp4 + all segments -> v9_extended.mp4
 (original 3h is never re-encoded).
 """
 import json, subprocess, sys, time
@@ -17,9 +17,9 @@ from pathlib import Path
 WORK = Path(__file__).resolve().parent
 FF = WORK / "tools" / "ffmpeg-7.1.1-essentials_build" / "bin"
 MASK = WORK / "mask_p26_fixed.mp4"
-BASE = WORK / "hyperporn_v8_autodj.mp4"
+BASE = WORK / "v8_autodj.mp4"
 OUTDIR = WORK / "liveset60_v9_ext"
-OUT = WORK / "hyperporn_v9_extended.mp4"
+OUT = WORK / "v9_extended.mp4"
 
 def log(m): print(f"{time.strftime('%H:%M:%S')} {m}", flush=True)
 

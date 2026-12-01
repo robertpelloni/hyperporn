@@ -3,8 +3,8 @@
 import subprocess, time
 from pathlib import Path
 
-work = Path(r"C:\Users\hyper\Videos\sissymaker")
-src = work / "Ajja_Liveset3h_Sissymaker_WetDream_14BEATS_60fps.mp4"
+work = Path(r"C:\Users\hyper\Videos\SM_series")
+src = work / "Ajja_Liveset3h_SM_series_WetDream_14BEATS_60fps.mp4"
 out = work / "t_geq_speed.mp4"
 
 P, FI, FO = 6.0, 0.07, 0.10

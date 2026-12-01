@@ -9,12 +9,12 @@ import subprocess, sys, time
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-SISSY_DIR = Path(r"C:\Users\hyper\Videos\sissymaker")
+SISSY_DIR = Path(r"C:\Users\hyper\Videos\SM_series")
 
 JOBS = {
-    "14BEATS":   ("Ajja_Liveset3h_Sissymaker_WetDream_14BEATS_60fps.mp4",   360, 4, 6),
-    "14bpm":     ("Ajja_Liveset3h_Sissymaker_WetDream_14bpm_60fps.mp4",     257, 4, 6),
-    "STROBE140": ("Ajja_Liveset3h_Sissymaker_WetDream_STROBE140_60fps.mp4",  26, 2, 4),
+    "14BEATS":   ("Ajja_Liveset3h_SM_series_WetDream_14BEATS_60fps.mp4",   360, 4, 6),
+    "14bpm":     ("Ajja_Liveset3h_SM_series_WetDream_14bpm_60fps.mp4",     257, 4, 6),
+    "STROBE140": ("Ajja_Liveset3h_SM_series_WetDream_STROBE140_60fps.mp4",  26, 2, 4),
 }
 
 def log(msg):
@@ -51,7 +51,7 @@ def make_mask(period, fi, fo, path):
 
 def fade_one(tag, src_name, period, fi, fo):
     src = SISSY_DIR / src_name
-    out = SISSY_DIR / f"Ajja_Liveset3h_Sissymaker_WetDream_{tag}_60fps_FADE.mp4"
+    out = SISSY_DIR / f"Ajja_Liveset3h_SM_series_WetDream_{tag}_60fps_FADE.mp4"
     if out.exists() and out.stat().st_size > 100_000_000:
         log(f"SKIP (exists): {out.name}")
         return True

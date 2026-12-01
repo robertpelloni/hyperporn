@@ -11,7 +11,7 @@ per cut. New mask is a triangular dip to a non-zero floor (default 48/255).
 import subprocess, sys
 from pathlib import Path
 
-SISSY = Path(r"C:\Users\hyper\Videos\sissymaker")
+SM = Path(r"C:\Users\hyper\Videos\SM_series")
 W, H, FPS = 1280, 720, 60
 
 def make_mask(period, dip_frames, floor, path):
@@ -51,9 +51,9 @@ def fade_filter(period):
 
 def test_sample():
     """3s sample from the clean intermediate + fixed mask -> verify luma."""
-    src = SISSY / "intermediates" / "sissy_all_gop26.mp4"
-    mask = SISSY / "mask_p26_fixed.mp4"
-    out = SISSY / "fade_test_fixed.mp4"
+    src = SM / "intermediates" / "sissy_all_gop26.mp4"
+    mask = SM / "mask_p26_fixed.mp4"
+    out = SM / "fade_test_fixed.mp4"
     make_mask(26, 6, 48, mask)
     cmd = [
         "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
@@ -101,7 +101,7 @@ if __name__ == "__main__":
         print("TEST_PASS" if ok else "TEST_FAIL")
     else:
         # just build masks
-        make_mask(26, 6, 48, SISSY / "mask_p26_fixed.mp4")
-        make_mask(257, 10, 48, SISSY / "mask_p257_fixed.mp4")
-        make_mask(360, 10, 48, SISSY / "mask_p360_fixed.mp4")
+        make_mask(26, 6, 48, SM / "mask_p26_fixed.mp4")
+        make_mask(257, 10, 48, SM / "mask_p257_fixed.mp4")
+        make_mask(360, 10, 48, SM / "mask_p360_fixed.mp4")
         print("MASKS_OK")

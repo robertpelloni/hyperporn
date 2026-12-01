@@ -1,7 +1,7 @@
 import subprocess, os, json
 from pathlib import Path
 
-SISSY = Path(r"C:\Users\hyper\Videos\sissymaker")
+SM = Path(r"C:\Users\hyper\Videos\SM_series")
 
 def probe(p):
     r = subprocess.run(
@@ -21,7 +21,7 @@ def probe(p):
     }
 
 sources = []
-for f in sorted(SISSY.glob("*.mp4")):
+for f in sorted(SM.glob("*.mp4")):
     if f.name.startswith(("Ajja_", "mask_", "fade_")):
         continue
     if f.stat().st_size < 20_000_000:

@@ -1,34 +1,34 @@
 #!/usr/bin/env python3
-"""rebuild_v3: all sissymaker/emperorhypnos sources, intros trimmed, strobe with
-fixed fade, hypnoshit layered under Ajja.
+"""rebuild_v3: all SM_series/EH_studio sources, intros trimmed, strobe with
+fixed fade, audio_src layered under Ajja.
 
 Changes vs v2:
   - source pool = 15 current videos (incl. PMVArchive / IntenseObsessions / SMX)
   - each source is intro-trimmed per intro_trims.json before normalization
   - intermediates rebuilt (720p60 GOP26, per-file setpts then concat copy)
   - fade uses triangular mask + setpts loop fix (no full-black flashes)
-  - hypnoshit under Ajja (0.40 / 0.75)
+  - audio_src under Ajja (0.40 / 0.75)
 
-Output: Ajja_Liveset3h_Sissymaker_WetDream_STROBE140_60fps_FADE_v2.mp4
+Output: Ajja_Liveset3h_SM_series_WetDream_STROBE140_60fps_FADE_v2.mp4
 """
 import subprocess, sys, time, json
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-SISSY_DIR = Path(r"C:\Users\hyper\Videos\sissymaker")
+SISSY_DIR = Path(r"C:\Users\hyper\Videos\SM_series")
 INTER = SISSY_DIR / "intermediates"
 INTER.mkdir(exist_ok=True)
-WET_SRC = SISSY_DIR / "JPVT1109 - Wet Dreams AI Goon Therapy (parts 1-15).mp4"
+WET_SRC = SISSY_DIR / "JPVT1109 - pool_B Dreams AI G Therapy (parts 1-15).mp4"
 AUDIO = Path(r"C:\Users\hyper\Music\Ajja - 2026 - Dimension Festival NZ (live).mp3")
-HYPO_MIX = SISSY_DIR / "hypo_mix.m4a"
+bed_mix = SISSY_DIR / "bed_mix.m4a"
 OUTDIR = SISSY_DIR / "liveset60_strobe"
 CLIP_FRAMES = 26
 CLIP_DUR = CLIP_FRAMES / 60.0
 W, H, FPS = 1280, 720, 60
 
-FINAL = SISSY_DIR / "Ajja_Liveset3h_Sissymaker_WetDream_STROBE140_60fps_FADE_v2.mp4"
+FINAL = SISSY_DIR / "Ajja_Liveset3h_SM_series_WetDream_STROBE140_60fps_FADE_v2.mp4"
 SISSY_GOP = INTER / "sissy_all_gop26.mp4"
-WET_GOP = INTER / "wet_gop26.mp4"
+WET_GOP = INTER / "poolB_gop26.mp4"
 VIDEO_ONLY = OUTDIR / "video_copy.mp4"
 MASK = SISSY_DIR / "mask_p26_fixed.mp4"
 
@@ -65,12 +65,12 @@ def norm_part(src, ss, out):
 
 def build_sissy_intermediate():
     if SISSY_GOP.exists() and SISSY_GOP.stat().st_size > 500_000_000:
-        log(f"sissy intermediate exists {SISSY_GOP.stat().st_size/1e6:.0f}MB")
+        log(f"SM intermediate exists {SISSY_GOP.stat().st_size/1e6:.0f}MB")
         return True
     parts_dir = INTER / "sissy_parts"
     parts_dir.mkdir(exist_ok=True)
     names = list(TRIM.keys())
-    log(f"normalizing {len(names)} sissymaker sources (intros trimmed)...")
+    log(f"normalizing {len(names)} SM_series sources (intros trimmed)...")
     ok = True
     with ThreadPoolExecutor(max_workers=6) as ex:
         futs = {}
@@ -119,9 +119,9 @@ def build_sissy_intermediate():
 
 def build_wet_intermediate():
     if WET_GOP.exists() and WET_GOP.stat().st_size > 500_000_000:
-        log(f"wet intermediate exists {WET_GOP.stat().st_size/1e6:.0f}MB")
+        log(f"pool_B intermediate exists {WET_GOP.stat().st_size/1e6:.0f}MB")
         return True
-    log("building wet intermediate...")
+    log("building pool_B intermediate...")
     r = subprocess.run(
         ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
          "-i", str(WET_SRC), "-an",
@@ -131,7 +131,7 @@ def build_wet_intermediate():
          str(WET_GOP)],
         capture_output=True, text=True,
     )
-    log(f"wet rc={r.returncode} dur={probe(WET_GOP):.1f}s")
+    log(f"pool_B rc={r.returncode} dur={probe(WET_GOP):.1f}s")
     return r.returncode == 0
 
 def make_mask():
@@ -230,8 +230,8 @@ def concat_clips(n_clips):
 def final_fade_mux(audio_dur, n_clips):
     if not make_mask():
         return False
-    if not HYPO_MIX.exists():
-        log(f"missing {HYPO_MIX}")
+    if not bed_mix.exists():
+        log(f"missing {bed_mix}")
         return False
     if FINAL.exists():
         FINAL.unlink()
@@ -250,7 +250,7 @@ def final_fade_mux(audio_dur, n_clips):
          "-i", str(VIDEO_ONLY),
          "-stream_loop", "-1", "-i", str(MASK),
          "-i", str(AUDIO),
-         "-i", str(HYPO_MIX),
+         "-i", str(bed_mix),
          "-filter_complex", fc,
          "-map", "[v]", "-map", "[aout]",
          "-c:v", "libx264", "-preset", "ultrafast", "-crf", "23",
@@ -267,8 +267,8 @@ def final_fade_mux(audio_dur, n_clips):
     return True
 
 def main():
-    log("=== rebuild v3: all sources, intros trimmed, fixed fade, hypnoshit ===")
-    for p in (WET_SRC, AUDIO, HYPO_MIX):
+    log("=== rebuild v3: all sources, intros trimmed, fixed fade, audio_src ===")
+    for p in (WET_SRC, AUDIO, bed_mix):
         if not p.exists():
             sys.exit(f"missing {p}")
     audio_dur = probe(AUDIO)
@@ -276,12 +276,12 @@ def main():
     log(f"audio={audio_dur:.1f}s n_clips={n_clips}")
 
     if not build_sissy_intermediate():
-        sys.exit("sissy intermediate failed")
+        sys.exit("SM intermediate failed")
     if not build_wet_intermediate():
-        sys.exit("wet intermediate failed")
+        sys.exit("pool_B intermediate failed")
     sissy_dur = probe(SISSY_GOP)
     wet_dur = probe(WET_GOP)
-    log(f"sissy={sissy_dur:.1f} wet={wet_dur:.1f}")
+    log(f"SM={sissy_dur:.1f} pool_B={wet_dur:.1f}")
 
     if not cut_clips(n_clips, sissy_dur, wet_dur):
         sys.exit("cut failed")

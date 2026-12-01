@@ -1,11 +1,11 @@
 import subprocess, json
 from pathlib import Path
 
-SISSY = Path(r"C:\Users\hyper\Videos\sissymaker")
-OUT = SISSY / "framecheck" / "s3"
+SM = Path(r"C:\Users\hyper\Videos\SM_series")
+OUT = SM / "framecheck" / "s3"
 OUT.mkdir(parents=True, exist_ok=True)
 
-src = SISSY / "Music Video - Emperorhypnos - Sissymaker Iii (1).mp4"
+src = SM / "Music Video - EH_studio - SM_series Iii (1).mp4"
 for t in [0, 3, 6, 9, 12, 15, 18, 21, 24, 30, 40, 60]:
     out = OUT / f"s3_t{t:03d}.png"
     subprocess.run(
@@ -15,9 +15,9 @@ for t in [0, 3, 6, 9, 12, 15, 18, 21, 24, 30, 40, 60]:
     )
 print("frames done")
 
-HYPO = Path(r"C:\Users\hyper\Videos\hypnoshit")
+bed = Path(r"C:\Users\hyper\Videos\audio_src")
 rows = []
-for p in sorted(HYPO.iterdir()):
+for p in sorted(bed.iterdir()):
     if p.suffix.lower() not in (".mp3", ".m4a"):
         continue
     r = subprocess.run(

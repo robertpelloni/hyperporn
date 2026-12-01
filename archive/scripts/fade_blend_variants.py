@@ -3,24 +3,24 @@
 import subprocess, sys
 from pathlib import Path
 
-SISSY_DIR = Path(r"C:\Users\hyper\Videos\sissymaker")
+SISSY_DIR = Path(r"C:\Users\hyper\Videos\SM_series")
 W, H, FPS = 1280, 720, 60
 
 # name, source, clip_seconds, fade_in, fade_out
 JOBS = [
     (
-        "Ajja_Liveset3h_Sissymaker_WetDream_14BEATS_60fps_FADE.mp4",
-        "Ajja_Liveset3h_Sissymaker_WetDream_14BEATS_60fps.mp4",
+        "Ajja_Liveset3h_SM_series_WetDream_14BEATS_60fps_FADE.mp4",
+        "Ajja_Liveset3h_SM_series_WetDream_14BEATS_60fps.mp4",
         6.0, 0.07, 0.10,
     ),
     (
-        "Ajja_Liveset3h_Sissymaker_WetDream_14bpm_60fps_FADE.mp4",
-        "Ajja_Liveset3h_Sissymaker_WetDream_14bpm_60fps.mp4",
+        "Ajja_Liveset3h_SM_series_WetDream_14bpm_60fps_FADE.mp4",
+        "Ajja_Liveset3h_SM_series_WetDream_14bpm_60fps.mp4",
         60.0 / 14.0, 0.07, 0.10,
     ),
     (
-        "Ajja_Liveset3h_Sissymaker_WetDream_STROBE140_60fps_FADE.mp4",
-        "Ajja_Liveset3h_Sissymaker_WetDream_STROBE140_60fps.mp4",
+        "Ajja_Liveset3h_SM_series_WetDream_STROBE140_60fps_FADE.mp4",
+        "Ajja_Liveset3h_SM_series_WetDream_STROBE140_60fps.mp4",
         26.0 / 60.0, 0.035, 0.05,
     ),
 ]

@@ -4,9 +4,9 @@ import sys
 import time
 from pathlib import Path
 
-SISSY = Path(r"C:\Users\hyper\Videos\sissymaker")
-SRC = SISSY / "ハイパーポルノ_altaudio_full.mp4"
-OUT = SISSY / "ハイパーポルノ_altaudio_2GB.mp4"
+SM = Path(r"C:\Users\hyper\Videos\SM_series")
+SRC = SM / "ハイパーポルノ_altaudio_full.mp4"
+OUT = SM / "ハイパーポルノ_altaudio_2GB.mp4"
 
 
 def log(m):

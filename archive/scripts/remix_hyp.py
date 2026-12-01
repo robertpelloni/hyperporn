@@ -1,16 +1,16 @@
 import subprocess, sys, time
 from pathlib import Path
 
-SISSY = Path(r"C:\Users\hyper\Videos\sissymaker")
-V2 = SISSY / "Ajja_Liveset3h_Sissymaker_WetDream_STROBE140_60fps_FADE_v2.mp4"
+SM = Path(r"C:\Users\hyper\Videos\SM_series")
+V2 = SM / "Ajja_Liveset3h_SM_series_WetDream_STROBE140_60fps_FADE_v2.mp4"
 AUDIO = Path(r"C:\Users\hyper\Music\Ajja - 2026 - Dimension Festival NZ (live).mp3")
-HYPO = SISSY / "hypo_mix.m4a"
-OUT = SISSY / "Ajja_Liveset3h_Sissymaker_WetDream_STROBE140_60fps_FADE_v2b.mp4"
+bed = SM / "bed_mix.m4a"
+OUT = SM / "Ajja_Liveset3h_SM_series_WetDream_STROBE140_60fps_FADE_v2b.mp4"
 
 def log(m):
     print(f"{time.strftime('%H:%M:%S')} {m}", flush=True)
 
-for p in (V2, AUDIO, HYPO):
+for p in (V2, AUDIO, bed):
     if not p.exists():
         sys.exit(f"missing {p}")
 
@@ -28,7 +28,7 @@ log("remixing audio hyp=0.80 ...")
 r = subprocess.run(
     ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
      "-i", str(AUDIO),
-     "-i", str(HYPO),
+     "-i", str(bed),
      "-i", str(V2),
      "-filter_complex", fc,
      "-map", "2:v", "-map", "[aout]",

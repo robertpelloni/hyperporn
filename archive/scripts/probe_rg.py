@@ -2,7 +2,7 @@ import re
 import subprocess
 from pathlib import Path
 
-s = Path(r"C:\Users\hyper\Videos\sissymaker")
+s = Path(r"C:\Users\hyper\Videos\SM_series")
 files = [p for p in s.iterdir() if p.is_file() and p.suffix.lower() == ".mp3"]
 for p in sorted(files):
     r = subprocess.run(

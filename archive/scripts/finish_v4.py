@@ -1,12 +1,12 @@
 import subprocess, sys, time
 from pathlib import Path
 
-SISSY = Path(r"C:\Users\hyper\Videos\sissymaker")
-VIDEO_FADE = SISSY / "liveset60_strobe" / "video_fade.mp4"
-HYPO_MIX = SISSY / "hypo_mix_v2.m4a"
-ST_MIX = SISSY / "spacetribe_mix.m4a"
-OUT_AJJA = SISSY / "Ajja_Liveset3h_Sissymaker_WetDream_STROBE140_60fps_FADE_v3.mp4"
-OUT_ST = SISSY / "SpaceTribe_Sissymaker_WetDream_STROBE140_60fps_FADE_v3.mp4"
+SM = Path(r"C:\Users\hyper\Videos\SM_series")
+VIDEO_FADE = SM / "liveset60_strobe" / "video_fade.mp4"
+bed_mix = SM / "bed_mix_v2.m4a"
+ST_MIX = SM / "spacetribe_mix.m4a"
+OUT_AJJA = SM / "Ajja_Liveset3h_SM_series_WetDream_STROBE140_60fps_FADE_v3.mp4"
+OUT_ST = SM / "SpaceTribe_SM_series_WetDream_STROBE140_60fps_FADE_v3.mp4"
 RUN_TIME = 10774.336
 
 
@@ -31,7 +31,7 @@ def mux_audio(bgm, out):
         ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
          "-i", str(VIDEO_FADE),
          "-i", str(bgm),
-         "-i", str(HYPO_MIX),
+         "-i", str(bed_mix),
          "-filter_complex", fc,
          "-map", "0:v", "-map", "[aout]",
          "-c:v", "copy",
@@ -69,14 +69,14 @@ def compress(src, out):
 
 
 def main():
-    for p in (VIDEO_FADE, HYPO_MIX, ST_MIX, OUT_AJJA):
+    for p in (VIDEO_FADE, bed_mix, ST_MIX, OUT_AJJA):
         if not p.exists():
             sys.exit(f"missing {p}")
     if not mux_audio(ST_MIX, OUT_ST):
         sys.exit("st mux failed")
-    if not compress(OUT_AJJA, SISSY / "Ajja_Liveset3h_Sissymaker_WetDream_STROBE140_60fps_FADE_v3_2GB.mp4"):
+    if not compress(OUT_AJJA, SM / "Ajja_Liveset3h_SM_series_WetDream_STROBE140_60fps_FADE_v3_2GB.mp4"):
         sys.exit("ajja compress failed")
-    if not compress(OUT_ST, SISSY / "SpaceTribe_Sissymaker_WetDream_STROBE140_60fps_FADE_v3_2GB.mp4"):
+    if not compress(OUT_ST, SM / "SpaceTribe_SM_series_WetDream_STROBE140_60fps_FADE_v3_2GB.mp4"):
         sys.exit("st compress failed")
     log("FINISH_OK")
 

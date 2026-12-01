@@ -1,7 +1,7 @@
 # IDEAS (aggressive, unfiltered - none committed)
 
 - **Rent one GPU day**: the entire max-tier tail (drip1 +
-  ext05/06 + wet, ~440k frames) is a weekend on a rented
+  ext05/06 + pool-B, ~440k frames) is a weekend on a rented
   4090-class card with the same scripts; the local queue is
   the free-but-slow path. Cost/benefit is now measured
   (AB_TEST.md) - this is the single highest-leverage spend.

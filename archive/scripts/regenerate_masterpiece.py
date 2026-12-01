@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Regenerate the sissymaker x wet-dream liveset masterpiece with CORRECT pieces.
+"""Regenerate the SM_series x pool_B-dream liveset masterpiece with CORRECT pieces.
 
-Uses ALL 13 Emperor Hypnos videos in order (Sissymaker 1-9, then the 4 others),
-alternating with the wet-dream compilation, cut to the beat grid of the
+Uses ALL 13 EH_studio videos in order (SM_series 1-9, then the 4 others),
+alternating with the pool_B-dream compilation, cut to the beat grid of the
 DimensionFestivalNZ 2026 liveset (longest Ajja set, ~3h), 60fps.
 
 Produces three cut rates, plus an RGB-multiply fade variant of each:
@@ -16,32 +16,32 @@ import subprocess, sys, time, shutil
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-SISSY_DIR = Path(r"C:\Users\hyper\Videos\sissymaker")
+SISSY_DIR = Path(r"C:\Users\hyper\Videos\SM_series")
 MUSIC = Path(r"C:\Users\hyper\Music")
 INTER = SISSY_DIR / "intermediates"
 
 AUDIO = MUSIC / "Ajja 2026 (Modern Psytrance of Today) @DimensionFestivalNZ.mp3"
-WET = SISSY_DIR / "JPVT1109 - Wet Dreams AI Goon Therapy (parts 1-15).mp4"
+pool_B = SISSY_DIR / "JPVT1109 - pool_B Dreams AI G Therapy (parts 1-15).mp4"
 
-# All Emperor Hypnos videos in order: Sissymaker 1-9, then the others.
-EMPEROR = [
-    "Sissy Maker 1 by Emperor Hypnos (1).mp4",
-    "Music Video - Emperorhypnos - Sissymaker Ii (1).mp4",
-    "Music Video - Emperorhypnos - Sissymaker Iii (1).mp4",
-    "Sissy Maker IV by Emperor Hypnos (1).mp4",
-    "Emperor Hypnos   Sissymaker 5 (1).mp4",
-    "Emperor Hypnos   Sissymaker 6 (1).mp4",
-    "Emperor Hypnos   Sissymaker 7 (1).mp4",
-    "Emperor Hypnos Sissymaker 8 (1).mp4",
-    "Emperor Hypnos   Sissymaker 9 (1).mp4",
-    "Black Owned Slut Trainer Emperor Hypnos (1).mp4",
-    "Cum Slut Destiny 2 EmperorHypnos (1).mp4",
-    "Music Video - Emperorhypnos - Sissy Cocksucking Submission (1).mp4",
-    "Sissy Cum Dumpster Submission by EmperorHypnos (1).mp4",
+# All EH_studio videos in order: SM_series 1-9, then the others.
+EH_studio = [
+    "SM_series 1 by EH_studio (1).mp4",
+    "Music Video - EH_studio - SM_series Ii (1).mp4",
+    "Music Video - EH_studio - SM_series Iii (1).mp4",
+    "SM_series IV by EH_studio (1).mp4",
+    "EH_studio   SM_series 5 (1).mp4",
+    "EH_studio   SM_series 6 (1).mp4",
+    "EH_studio   SM_series 7 (1).mp4",
+    "EH_studio SM_series 8 (1).mp4",
+    "EH_studio   SM_series 9 (1).mp4",
+    "Black Owned S Trainer EH_studio (1).mp4",
+    "X S Destiny 2 EH_studio (1).mp4",
+    "Music Video - EH_studio - SM Cocksucking Submission (1).mp4",
+    "SM X Dumpster Submission by EH_studio (1).mp4",
 ]
 
 SISSY_ALL_INT = INTER / "sissy_all_gop26.mp4"
-WET_INT = INTER / "wet_gop26.mp4"
+WET_INT = INTER / "poolB_gop26.mp4"
 NORM_DIR = INTER / "sissy_all_norm"
 
 W, H, FPS = 1280, 720, 60
@@ -79,10 +79,10 @@ def emperor_at(emps_dur, total, t):
 
 # ---------------------------------------------------------------- step 1
 def build_intermediate():
-    """Normalize all 13 Emperor Hypnos videos to CFR 60fps 720p GOP26,
+    """Normalize all 13 EH_studio videos to CFR 60fps 720p GOP26,
     then concat -c copy into a single clean intermediate."""
     log("=== STEP 1: build sissy_all_gop26.mp4 ===")
-    emps = [SISSY_DIR / n for n in EMPEROR]
+    emps = [SISSY_DIR / n for n in EH_studio]
     for p in emps:
         if not p.exists():
             log(f"MISSING SOURCE: {p}")
@@ -140,19 +140,19 @@ def build_intermediate():
 
 # ---------------------------------------------------------------- step 2/3
 def build_liveset(clip_dur, frames, tag, out_name, workers):
-    """Slice 60fps clips straight from the 13 originals, alternate with wet
+    """Slice 60fps clips straight from the 13 originals, alternate with pool_B
     dream, concat, and mux the liveset audio."""
     log(f"=== STEP {tag}: clip={clip_dur:.6f}s frames={frames} ===")
     out_dir = SISSY_DIR / f"liveset60_{tag}"
     final = SISSY_DIR / out_name
 
-    emps = [SISSY_DIR / n for n in EMPEROR]
+    emps = [SISSY_DIR / n for n in EH_studio]
     emps_dur = [(p, probe(p)) for p in emps]
-    wet_dur = probe(WET)
+    wet_dur = probe(pool_B)
     audio_dur = probe(AUDIO)
     emp_total = sum(d for _, d in emps_dur)
     n_clips = int(audio_dur / clip_dur) + 1
-    log(f"audio={audio_dur:.1f}s emp_total={emp_total:.1f}s wet={wet_dur:.1f}s n_clips={n_clips}")
+    log(f"audio={audio_dur:.1f}s emp_total={emp_total:.1f}s pool_B={wet_dur:.1f}s n_clips={n_clips}")
 
     if final.exists() and final.stat().st_size > 100_000_000:
         log(f"SKIP (final exists): {out_name}")
@@ -167,7 +167,7 @@ def build_liveset(clip_dur, frames, tag, out_name, workers):
             src, start = emperor_at(emps_dur, emp_total, (i // 2) * clip_dur)
         else:
             start = ((i // 2) * clip_dur) % wet_dur
-            src = WET
+            src = pool_B
         out = out_dir / f"clip_{i:06d}.mp4"
         if out.exists() and out.stat().st_size > 2000:
             return i, 0, ""
@@ -246,7 +246,7 @@ def build_strobe():
     """Stream-copy 26-frame strobe clips from the GOP26 intermediates."""
     log("=== STEP strobe: stream-copy from intermediates ===")
     OUT = SISSY_DIR / "liveset60_strobe"
-    FINAL = SISSY_DIR / "Ajja_Liveset3h_Sissymaker_WetDream_STROBE140_60fps.mp4"
+    FINAL = SISSY_DIR / "Ajja_Liveset3h_SM_series_WetDream_STROBE140_60fps.mp4"
     CLIP_FRAMES = 26
     CLIP_DUR = CLIP_FRAMES / 60.0
 
@@ -258,7 +258,7 @@ def build_strobe():
     wet_dur = probe(WET_INT)
     audio_dur = probe(AUDIO)
     n_clips = int(audio_dur / CLIP_DUR) + 1
-    log(f"sissy={sissy_dur:.1f} wet={wet_dur:.1f} audio={audio_dur:.1f} n_clips={n_clips}")
+    log(f"SM={sissy_dur:.1f} pool_B={wet_dur:.1f} audio={audio_dur:.1f} n_clips={n_clips}")
 
     if OUT.exists():
         shutil.rmtree(OUT, ignore_errors=True)
@@ -368,7 +368,7 @@ def make_mask(period, fi, fo, path):
     return r.returncode == 0
 
 def fade_variant(tag, src, period, fi, fo):
-    out = SISSY_DIR / f"Ajja_Liveset3h_Sissymaker_WetDream_{tag}_60fps_FADE.mp4"
+    out = SISSY_DIR / f"Ajja_Liveset3h_SM_series_WetDream_{tag}_60fps_FADE.mp4"
     if out.exists() and out.stat().st_size > 100_000_000:
         log(f"SKIP (fade exists): {out.name}")
         return
@@ -398,9 +398,9 @@ def fade_variant(tag, src, period, fi, fo):
 
 # ---------------------------------------------------------------- main
 FADES = {
-    "14BEATS": ("Ajja_Liveset3h_Sissymaker_WetDream_14BEATS_60fps.mp4", 360, 4, 6),
-    "14bpm":   ("Ajja_Liveset3h_Sissymaker_WetDream_14bpm_60fps.mp4",   257, 4, 6),
-    "STROBE140": ("Ajja_Liveset3h_Sissymaker_WetDream_STROBE140_60fps.mp4", 26, 2, 4),
+    "14BEATS": ("Ajja_Liveset3h_SM_series_WetDream_14BEATS_60fps.mp4", 360, 4, 6),
+    "14bpm":   ("Ajja_Liveset3h_SM_series_WetDream_14bpm_60fps.mp4",   257, 4, 6),
+    "STROBE140": ("Ajja_Liveset3h_SM_series_WetDream_STROBE140_60fps.mp4", 26, 2, 4),
 }
 
 def main():
@@ -412,11 +412,11 @@ def main():
 
     if step in ("all", "14bpm"):
         build_liveset(60.0 / 14.0, 257, "14bpm",
-                      "Ajja_Liveset3h_Sissymaker_WetDream_14bpm_60fps.mp4", 8)
+                      "Ajja_Liveset3h_SM_series_WetDream_14bpm_60fps.mp4", 8)
 
     if step in ("all", "14beats"):
         build_liveset(14.0 * (60.0 / PSY_BPM), 360, "14beats",
-                      "Ajja_Liveset3h_Sissymaker_WetDream_14BEATS_60fps.mp4", 8)
+                      "Ajja_Liveset3h_SM_series_WetDream_14BEATS_60fps.mp4", 8)
 
     if step in ("all", "strobe"):
         build_strobe()

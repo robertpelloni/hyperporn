@@ -1,10 +1,10 @@
 """rebuild_v6: ReplayGain-aware audio rebuild.
 
 Phases:
-  1. hypo_mix_v4.m4a  - same 9-track order, same truncation (2nd half - 60s),
+  1. bed_mix_v4.m4a  - same 9-track order, same truncation (2nd half - 60s),
                         concatenated THEN normalized together + ReplayGain applied.
   2. Music beds       - Ajja and singles MP3s get ReplayGain measured + applied.
-  3. Both full videos - hypnoshit at NORMAL volume 0.95 (not the raised 1.15).
+  3. Both full videos - audio_src at NORMAL volume 0.95 (not the raised 1.15).
   4. 2GB render       - ONLY the Space Tribe singles mix (altaudio).
 """
 import re
@@ -14,14 +14,14 @@ import sys
 import time
 from pathlib import Path
 
-SISSY = Path(r"C:\Users\hyper\Videos\sissymaker")
-HYPO_DIR = Path(r"C:\Users\hyper\Videos\hypnoshit")
-WORK = SISSY / "alt_audio_rg"
-HYPO_WORK = SISSY / "hypo_v4"
-VIDEO = SISSY / "liveset60_strobe" / "video_fade.mp4"
+SM = Path(r"C:\Users\hyper\Videos\SM_series")
+HYPO_DIR = Path(r"C:\Users\hyper\Videos\audio_src")
+WORK = SM / "alt_audio_rg"
+HYPO_WORK = SM / "hypo_v4"
+VIDEO = SM / "liveset60_strobe" / "video_fade.mp4"
 
-HYPO_MIX = SISSY / "hypo_mix_v4.m4a"
-AJJA = SISSY / "Ajja - 2026 - Dimension Festival NZ (live).mp3"
+bed_mix = SM / "bed_mix_v4.m4a"
+AJJA = SM / "Ajja - 2026 - Dimension Festival NZ (live).mp3"
 SINGLES = [
     "Mad Tribe - 2017 - Alien's Slave.mp3",
     "Mad Tribe - 2017 - Drop the Bomb.mp3",
@@ -35,13 +35,13 @@ SHUFFLE_SEED = 140
 
 HYPO_ORDER = [
     "You Cant Stop Me", "Milking Time", "Ultimate Cuckold",
-    "Drop for Teacher", "BeatrixVale", "Submissive Sissy Slut",
+    "Drop for Teacher", "BeatrixVale", "Submissive SM S",
     "Obey-Submit", "Take Your Medicine", "Penelope",
 ]
 
-OUT_NORM_FULL = SISSY / "ハイパーポルノ_full.mp4"
-OUT_ST_FULL = SISSY / "ハイパーポルノ_altaudio_full.mp4"
-OUT_ST_2GB = SISSY / "ハイパーポルノ_altaudio_2GB.mp4"
+OUT_NORM_FULL = SM / "ハイパーポルノ_full.mp4"
+OUT_ST_FULL = SM / "ハイパーポルノ_altaudio_full.mp4"
+OUT_ST_2GB = SM / "ハイパーポルノ_altaudio_2GB.mp4"
 
 RUN_TIME = 10774.336
 MUS_VOL = "0.70"
@@ -93,10 +93,10 @@ def find_hypo(keyword):
     return None
 
 
-def build_hypo_mix_v4():
+def build_bed_mix_v4():
     """Same order/truncation as before, but normalize TOGETHER + apply ReplayGain."""
-    if HYPO_MIX.exists() and HYPO_MIX.stat().st_size > 500_000:
-        log(f"hypo v4 exists {HYPO_MIX.stat().st_size/1e6:.1f}MB")
+    if bed_mix.exists() and bed_mix.stat().st_size > 500_000:
+        log(f"bed v4 exists {bed_mix.stat().st_size/1e6:.1f}MB")
         return True
     HYPO_WORK.mkdir(exist_ok=True)
 
@@ -106,7 +106,7 @@ def build_hypo_mix_v4():
     for key in HYPO_ORDER:
         src = find_hypo(key)
         if not src:
-            log(f"missing hypo {key}")
+            log(f"missing bed {key}")
             continue
         dur = probe(src)
         ss = dur / 2.0
@@ -124,7 +124,7 @@ def build_hypo_mix_v4():
                  "-ss", f"{ss:.3f}", "-t", f"{take:.3f}", "-i", str(src),
                  "-ac", "2", "-ar", "44100",
                  "-c:a", "aac", "-b:a", "192k", str(out)],
-                f"hypo raw part {key}")
+                f"bed raw part {key}")
         parts.append(out)
         filled += take
         log(f"  raw part {key} +{take:.1f}s total={filled:.1f}s")
@@ -132,7 +132,7 @@ def build_hypo_mix_v4():
             break
 
     # Phase B: concat all parts as ONE continuous stream
-    raw_mix = HYPO_WORK / "hypo_raw.m4a"
+    raw_mix = HYPO_WORK / "bed_raw.m4a"
     if not (raw_mix.exists() and raw_mix.stat().st_size > 500_000):
         n = len(parts)
         cmd = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error"]
@@ -143,21 +143,21 @@ def build_hypo_mix_v4():
               "aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo[aout]")
         cmd += ["-filter_complex", fc, "-map", "[aout]",
                 "-c:a", "aac", "-b:a", "192k", str(raw_mix)]
-        run(cmd, f"concat {n} hypo parts (continuous)")
-    log(f"hypo raw mix {probe(raw_mix):.1f}s")
+        run(cmd, f"concat {n} bed parts (continuous)")
+    log(f"bed raw mix {probe(raw_mix):.1f}s")
 
     # Phase C: measure ReplayGain on the WHOLE mix (album/normalized-together)
     rg = measure_rg(raw_mix)
-    log(f"hypo album ReplayGain = {rg:+.2f} dB")
+    log(f"bed album ReplayGain = {rg:+.2f} dB")
 
     # Phase D: render final with ReplayGain applied + normalize together
     run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
          "-i", str(raw_mix),
          "-af", f"volume={rg:+.2f}dB,loudnorm=I=-16:TP=-1.5:LRA=11",
          "-ac", "2", "-ar", "44100",
-         "-c:a", "aac", "-b:a", "192k", str(HYPO_MIX)],
-        "hypo v4: apply ReplayGain + loudnorm together")
-    log(f"hypo_mix_v4 {probe(HYPO_MIX):.1f}s {HYPO_MIX.stat().st_size/1e6:.1f}MB")
+         "-c:a", "aac", "-b:a", "192k", str(bed_mix)],
+        "bed v4: apply ReplayGain + loudnorm together")
+    log(f"bed_mix_v4 {probe(bed_mix):.1f}s {bed_mix.stat().st_size/1e6:.1f}MB")
     return True
 
 
@@ -188,7 +188,7 @@ def build_music_beds():
     # Singles with RG applied
     single_paths = []
     for n in SINGLES:
-        src = SISSY / n
+        src = SM / n
         if not src.exists():
             sys.exit(f"missing single {src}")
         dst = WORK / (src.stem + "_rg.m4a")
@@ -259,7 +259,7 @@ def mux_full(music_src, out):
     )
     r = subprocess.run(
         ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
-         "-i", str(VIDEO), "-i", str(music_src), "-i", str(HYPO_MIX),
+         "-i", str(VIDEO), "-i", str(music_src), "-i", str(bed_mix),
          "-filter_complex", fc,
          "-map", "0:v", "-map", "[aout]",
          "-c:v", "copy", "-c:a", "aac", "-b:a", "320k",
@@ -301,8 +301,8 @@ def main():
         if not p.exists():
             sys.exit(f"missing {p}")
 
-    if not build_hypo_mix_v4():
-        sys.exit("hypo v4 failed")
+    if not build_bed_mix_v4():
+        sys.exit("bed v4 failed")
 
     ajja_rg, st_bed = build_music_beds()
 

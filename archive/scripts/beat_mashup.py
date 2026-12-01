@@ -1,28 +1,28 @@
 #!/usr/bin/env python3
-"""Beat-synced mashup: sissymaker 1-9 alternating with wet dream compilation.
+"""Beat-synced mashup: SM_series 1-9 alternating with pool_B dream compilation.
 Clip length = one beat at 14 BPM (60/14 s). Audio = AJJA track only."""
 import os, subprocess, sys, math
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-SISSY_DIR = Path(r"C:\Users\hyper\Videos\sissymaker")
+SISSY_DIR = Path(r"C:\Users\hyper\Videos\SM_series")
 MUSIC = Path(r"C:\Users\hyper\Music")
-OUT_DIR = Path(r"C:\Users\hyper\Videos\sissymaker\beat_mashup_clips")
-FINAL = Path(r"C:\Users\hyper\Videos\sissymaker\Ajja_Bazinga_Sissymaker_WetDream_14bpm.mp4")
+OUT_DIR = Path(r"C:\Users\hyper\Videos\SM_series\beat_mashup_clips")
+FINAL = Path(r"C:\Users\hyper\Videos\SM_series\Ajja_Bazinga_SM_series_WetDream_14bpm.mp4")
 
-# sissymaker 1-9 (Emperor Hypnos numbered series)
-SISSY = [
-    SISSY_DIR / "Sissy Maker 1 by Emperor Hypnos (1).mp4",
-    SISSY_DIR / "Emperor Hypnos Sissymaker II (1).mp4",
-    SISSY_DIR / "EmperorHypnos - Sissy Maker III [720p].mp4",
-    SISSY_DIR / "Sissy Maker IV by Emperor Hypnos (1).mp4",
-    SISSY_DIR / "Sissymaker 5 - EmperorHypnos.mp4",
-    SISSY_DIR / "Sissy Maker 6 by Emperor Hypnos (1).mp4",
-    SISSY_DIR / "Sissymaker 7 BBC edition.mp4",
-    SISSY_DIR / "Sissymaker 8 - Rapture PMV (1).mp4",
-    SISSY_DIR / "SissyMaker 9 - Breed Black PMV (1).mp4",
+# SM_series 1-9 (EH_studio numbered series)
+SM = [
+    SISSY_DIR / "SM_series 1 by EH_studio (1).mp4",
+    SISSY_DIR / "EH_studio SM_series II (1).mp4",
+    SISSY_DIR / "EH_studio - SM_series III [720p].mp4",
+    SISSY_DIR / "SM_series IV by EH_studio (1).mp4",
+    SISSY_DIR / "SM_series 5 - EH_studio.mp4",
+    SISSY_DIR / "SM_series 6 by EH_studio (1).mp4",
+    SISSY_DIR / "SM_series 7 BB edition.mp4",
+    SISSY_DIR / "SM_series 8 - Rapture MV (1).mp4",
+    SISSY_DIR / "SM_series 9 - Breed Black MV (1).mp4",
 ]
-WET = SISSY_DIR / "JPVT1109 - Wet Dreams AI Goon Therapy (parts 1-15).mp4"
+pool_B = SISSY_DIR / "JPVT1109 - pool_B Dreams AI G Therapy (parts 1-15).mp4"
 AUDIO = MUSIC / "Ajja - Bazinga (2023 Revamp).mp3"
 
 BPM = 14.0
@@ -38,14 +38,14 @@ def probe(p: Path) -> float:
     return float(r.stdout.strip())
 
 def main():
-    for p in SISSY + [WET, AUDIO]:
+    for p in SM + [pool_B, AUDIO]:
         if not p.exists():
             print("MISSING:", p); sys.exit(1)
 
-    sissy_dur = [(p, probe(p)) for p in SISSY]
-    wet_dur = probe(WET)
+    sissy_dur = [(p, probe(p)) for p in SM]
+    wet_dur = probe(pool_B)
     audio_dur = probe(AUDIO)
-    print(f"audio={audio_dur:.2f}s  wet={wet_dur:.2f}s  sissy_total={sum(d for _,d in sissy_dur):.2f}s")
+    print(f"audio={audio_dur:.2f}s  pool_B={wet_dur:.2f}s  sissy_total={sum(d for _,d in sissy_dur):.2f}s")
     print(f"clip_dur={CLIP_DUR:.6f}s ({BPM} BPM)")
 
     n_clips = int(audio_dur // CLIP_DUR)
@@ -74,14 +74,14 @@ def main():
 
     for i in range(n_clips):
         if i % 2 == 0:
-            # sissymaker sequential
+            # SM_series sequential
             t = (i // 2) * CLIP_DUR
             src, start = sissy_at(t)
         else:
             t = ((i // 2) + 0.5) * CLIP_DUR
-            # wet dream sequential (independent cursor so both sources progress)
+            # pool_B dream sequential (independent cursor so both sources progress)
             start = (((i // 2)) * CLIP_DUR) % wet_dur
-            src = WET
+            src = pool_B
         out = OUT_DIR / f"clip_{i:04d}.mp4"
         jobs.append((i, src, start, out))
 

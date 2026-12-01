@@ -5,17 +5,17 @@ from pathlib import Path
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-SISSY = Path(r"C:\Users\hyper\Videos\sissymaker")
+SM = Path(r"C:\Users\hyper\Videos\SM_series")
 
 print("=== files ===")
-for f in sorted(SISSY.glob("*.mp4")):
+for f in sorted(SM.glob("*.mp4")):
     name = f.name
-    if any(k in name for k in ("\u30cf\u30a4", "pmv", "full", "2GB")):
+    if any(k in name for k in ("\u30cf\u30a4", "MV", "full", "2GB")):
         print(f"  {name} {f.stat().st_size/1e6:.1f} MB")
 
-SRC = SISSY / "\u30cf\u30a4\u30d1\u30fc\u30dd\u30eb\u30ce.mp4"
+SRC = SM / "\u30cf\u30a4\u30d1\u30fc\u30dd\u30eb\u30ce.mp4"
 if not SRC.exists():
-    candidates = list(SISSY.glob("*altaudio_2GB*.mp4"))
+    candidates = list(SM.glob("*altaudio_2GB*.mp4"))
     if candidates:
         SRC = candidates[0]
     else:
@@ -23,7 +23,7 @@ if not SRC.exists():
 
 print(f"\nsource: {SRC.name} {SRC.stat().st_size/1e6:.1f} MB")
 
-OUT = SISSY / "\u30cf\u30a4\u30d1\u30fc\u30dd\u30eb\u30ce_pmv2.mp4"
+OUT = SM / "\u30cf\u30a4\u30d1\u30fc\u30dd\u30eb\u30ce_pmv2.mp4"
 print(f"target: {OUT.name}")
 
 # Main profile + L4.0 + mp42 brand = max compatibility for web transcoders

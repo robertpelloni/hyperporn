@@ -3,12 +3,12 @@ import sys
 import time
 from pathlib import Path
 
-SISSY = Path(r"C:\Users\hyper\Videos\sissymaker")
-MUSIC = SISSY / "alt_audio" / "music_bed.m4a"
-HYPO = SISSY / "hypo_mix_v3.m4a"
-SRC_FULL = SISSY / "Ajja_Liveset3h_Sissymaker_WetDream_STROBE140_60fps_FADE_v3.mp4"
-OUT_FULL = SISSY / "ハイパーポルノ_altaudio_full.mp4"
-OUT_2GB = SISSY / "ハイパーポルノ_altaudio_2GB.mp4"
+SM = Path(r"C:\Users\hyper\Videos\SM_series")
+MUSIC = SM / "alt_audio" / "music_bed.m4a"
+bed = SM / "bed_mix_v3.m4a"
+SRC_FULL = SM / "Ajja_Liveset3h_SM_series_WetDream_STROBE140_60fps_FADE_v3.mp4"
+OUT_FULL = SM / "ハイパーポルノ_altaudio_full.mp4"
+OUT_2GB = SM / "ハイパーポルノ_altaudio_2GB.mp4"
 RUN_TIME = 10774.336
 
 
@@ -42,7 +42,7 @@ def mux_full():
         ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
          "-i", str(SRC_FULL),
          "-i", str(MUSIC),
-         "-i", str(HYPO),
+         "-i", str(bed),
          "-filter_complex", fc,
          "-map", "0:v", "-map", "[aout]",
          "-c:v", "copy",
@@ -87,7 +87,7 @@ def compress():
 
 
 def main():
-    for p in (SRC_FULL, MUSIC, HYPO):
+    for p in (SRC_FULL, MUSIC, bed):
         if not p.exists():
             sys.exit(f"missing {p}")
     if not mux_full():

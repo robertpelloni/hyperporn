@@ -1,4 +1,4 @@
-"""Regression tests for the hyperporn pipeline state.
+"""Regression tests for the HPN pipeline state.
 
 Run: python -m pytest tests/ -x -q
 Probes only (no encodes). These lock the verified facts that the

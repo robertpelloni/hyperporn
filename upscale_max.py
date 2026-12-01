@@ -22,7 +22,7 @@ frames) is a multi-week background grind - this script is the
 resumable queue, not a promise of same-day completion. Segments and
 clips verify frame-exact and skip on rerun. Aborts if G: < 5 GB free.
 """
-import json, shutil, subprocess, sys, time
+import ctypes, json, shutil, subprocess, sys, time
 from pathlib import Path
 
 WORK = Path(__file__).resolve().parent
@@ -86,6 +86,31 @@ def vram_wait(min_free_mib=900):
         log(f"VRAM low ({free} MiB free < {min_free_mib}); backing off 60s")
         time.sleep(60)
 
+class _MS(ctypes.Structure):
+    _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong),
+                ("ullTotalPhys", ctypes.c_ulonglong), ("ullAvailPhys", ctypes.c_ulonglong),
+                ("ullTotalPageFile", ctypes.c_ulonglong), ("ullAvailPageFile", ctypes.c_ulonglong),
+                ("ullTotalVirtual", ctypes.c_ulonglong), ("ullAvailVirtual", ctypes.c_ulonglong),
+                ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
+
+def ram_avail_gb():
+    m = _MS(); m.dwLength = ctypes.sizeof(_MS)
+    if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m)):
+        return 99.0
+    return m.ullAvailPhys / 1e9
+
+def ram_wait(min_free_gb=6.0, tries=30):
+    # sm5p1 seg19 died 2026-11-30 with the image2 demuxer failing
+    # "Cannot allocate memory" under transient RAM pressure (the box
+    # had ~52 GB free at the time) - gate the heavy steps on free RAM
+    # so a transient spike degrades to a pause, not a dead queue.
+    for _ in range(tries):
+        free = ram_avail_gb()
+        if free >= min_free_gb:
+            return
+        log(f"RAM low ({free:.1f} GB free < {min_free_gb}); backing off 60s")
+        time.sleep(60)
+
 def enc_seg(inp_args, src_fps, seg_dur, seg):
     vf = ("scale=1920:1080:force_original_aspect_ratio=decrease:flags=lanczos,"
           "pad=1920:1080:(ow-iw)/2:(oh-ih)/2,format=yuv420p,"
@@ -109,6 +134,46 @@ def run_clip(src, dst, info, clip_work):
         if info["dur"] - (t + d) < 1.0:
             d = info["dur"] - t
         bounds.append((t, d)); t += d
+    def one_seg(si, start, seg_dur, seg):
+        if info["h"] >= 2000:  # already 4K: no ESRGAN, direct segment
+            # Output seek: input seek drops ~8 frames at segment starts
+            # on this source (592/600 per segment, ext12 FAIL 2026-11-30);
+            # output seek counts exact (verified seg@100s: 600 vs 592).
+            r = enc_seg(["-i", str(src), "-ss", f"{start:.3f}", "-t", f"{seg_dur:.3f}"],
+                        info["fps"], seg_dur, seg)
+            if r.returncode != 0 or not seg_ok(seg, round(seg_dur * 60)):
+                log(f"seg FAIL {src.name} {si} {(r.stderr or '')[-200:]}")
+                return False
+            return True
+        fin, fout = clip_work / f"f{si}", clip_work / f"u{si}"
+        for d in (fin, fout):
+            if d.exists():
+                shutil.rmtree(d)
+            d.mkdir(parents=True)
+        r = subprocess.run([str(FF), "-y", "-hide_banner", "-loglevel", "error",
+                            "-ss", f"{start:.3f}", "-i", str(src), "-t", f"{seg_dur:.3f}",
+                            "-an", "-map", "0:v:0", str(fin / "f%05d.png")],
+                           capture_output=True, text=True)
+        if r.returncode != 0:
+            log(f"extract FAIL {src.name} seg{si}"); return False
+        src_frames = len(list(fin.glob("*.png")))
+        vram_wait()
+        scale = "4" if info["h"] < 1080 else "2"
+        r = subprocess.run([str(ESR), "-i", str(fin), "-o", str(fout),
+                            "-n", f"realesr-animevideov3-x{scale}", "-s", scale,
+                            "-t", "256", "-g", "0", "-j", "1:1:1", "-f", "png"],
+                           capture_output=True, text=True)
+        up = len(list(fout.glob("*.png"))) if fout.exists() else 0
+        if r.returncode != 0 or up != src_frames or src_frames == 0:
+            log(f"esrgan FAIL {src.name} seg{si} {up}/{src_frames}"); return False
+        r = enc_seg(["-framerate", f"{info['fps']:.6f}", "-i", str(fout / "f%05d.png")],
+                    info["fps"], seg_dur, seg)
+        shutil.rmtree(fin, ignore_errors=True); shutil.rmtree(fout, ignore_errors=True)
+        if r.returncode != 0 or not seg_ok(seg, round(seg_dur * 60)):
+            log(f"seg encode FAIL {src.name} seg{si} {(r.stderr or '')[-200:]}")
+            return False
+        return True
+
     segs = []
     for si, (start, seg_dur) in enumerate(bounds):
         seg = clip_work / f"seg_{si:04d}.mp4"
@@ -117,42 +182,18 @@ def run_clip(src, dst, info, clip_work):
             continue
         if free_gb() < 5:
             log("DISK LOW - abort"); return False
-        if info["h"] >= 2000:  # already 4K: no ESRGAN, direct segment
-            # Output seek: input seek drops ~8 frames at segment starts
-            # on this source (592/600 per segment, ext12 FAIL 2026-11-30);
-            # output seek counts exact (verified seg@100s: 600 vs 592).
-            r = enc_seg(["-i", str(src), "-ss", f"{start:.3f}", "-t", f"{seg_dur:.3f}"],
-                        info["fps"], seg_dur, seg)
-            if r.returncode != 0 or not seg_ok(seg, round(seg_dur * 60)):
-                log(f"seg FAIL {src.name} {si} {(r.stderr or '')[-200:]}"); return False
+        # Transient failures (RAM OOM, GPU contention) must not kill a
+        # multi-day queue: gate on free RAM and retry each segment 3x
+        # before giving up on the clip (reruns retry the tail anyway).
+        for attempt in (1, 2, 3):
+            ram_wait()
+            if one_seg(si, start, seg_dur, seg):
+                break
+            if attempt < 3:
+                log(f"  seg retry {src.name} seg{si} ({attempt}/3) in 30s")
+                time.sleep(30)
         else:
-            fin, fout = clip_work / f"f{si}", clip_work / f"u{si}"
-            for d in (fin, fout):
-                if d.exists():
-                    shutil.rmtree(d)
-                d.mkdir(parents=True)
-            r = subprocess.run([str(FF), "-y", "-hide_banner", "-loglevel", "error",
-                                "-ss", f"{start:.3f}", "-i", str(src), "-t", f"{seg_dur:.3f}",
-                                "-an", "-map", "0:v:0", str(fin / "f%05d.png")],
-                               capture_output=True, text=True)
-            if r.returncode != 0:
-                log(f"extract FAIL {src.name} seg{si}"); return False
-            src_frames = len(list(fin.glob("*.png")))
-            vram_wait()
-            scale = "4" if info["h"] < 1080 else "2"
-            r = subprocess.run([str(ESR), "-i", str(fin), "-o", str(fout),
-                                "-n", f"realesr-animevideov3-x{scale}", "-s", scale,
-                                "-t", "256", "-g", "0", "-j", "1:1:1", "-f", "png"],
-                               capture_output=True, text=True)
-            up = len(list(fout.glob("*.png"))) if fout.exists() else 0
-            if r.returncode != 0 or up != src_frames or src_frames == 0:
-                log(f"esrgan FAIL {src.name} seg{si} {up}/{src_frames}"); return False
-            r = enc_seg(["-framerate", f"{info['fps']:.6f}", "-i", str(fout / "f%05d.png")],
-                        info["fps"], seg_dur, seg)
-            shutil.rmtree(fin, ignore_errors=True); shutil.rmtree(fout, ignore_errors=True)
-            if r.returncode != 0 or not seg_ok(seg, round(seg_dur * 60)):
-                log(f"seg encode FAIL {src.name} seg{si} {(r.stderr or '')[-200:]}")
-                return False
+            log(f"seg gave up {src.name} seg{si} after 3 attempts"); return False
         log(f"  {src.name} seg {si+1}/{len(bounds)} ok (free {free_gb():.1f} GB)")
     listf = clip_work / "list.txt"
     with listf.open("w") as f:
@@ -177,6 +218,7 @@ def run_clip(src, dst, info, clip_work):
 
 def main():
     only = sys.argv[1] if len(sys.argv) > 1 else None
+    failed = []
     clips = []
     for folder in ("_sm", "_ai"):
         for src in sorted((WORK / folder).glob("*.mp4")):
@@ -199,7 +241,10 @@ def main():
         good = ok and done_ok(dst, want)
         log(f"{'OK' if good else 'FAIL'} {dst.name} elapsed={time.time()-t0:.0f}s")
         if not good:
-            return 1
+            failed.append(src.name)  # keep grinding; rerun retries the tail
+    if failed:
+        log(f"FAILURES ({len(failed)}): {', '.join(failed)} - rerun to retry")
+        return 1
     log("DONE")
     return 0
 

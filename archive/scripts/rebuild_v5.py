@@ -1,13 +1,13 @@
 import subprocess, sys, time
 from pathlib import Path
 
-SISSY = Path(r"C:\Users\hyper\Videos\sissymaker")
-PARTS = SISSY / "hypo_parts_v2"
-VIDEO_FADE = SISSY / "liveset60_strobe" / "video_fade.mp4"
+SM = Path(r"C:\Users\hyper\Videos\SM_series")
+PARTS = SM / "hypo_parts_v2"
+VIDEO_FADE = SM / "liveset60_strobe" / "video_fade.mp4"
 AJJA = Path(r"C:\Users\hyper\Music\Ajja - 2026 - Dimension Festival NZ (live).mp3")
-HYPO_MIX = SISSY / "hypo_mix_v3.m4a"
-OUT = SISSY / "Ajja_Liveset3h_Sissymaker_WetDream_STROBE140_60fps_FADE_v3.mp4"
-OUT_2GB = SISSY / "Ajja_Liveset3h_Sissymaker_WetDream_STROBE140_60fps_FADE_v3_2GB.mp4"
+bed_mix = SM / "bed_mix_v3.m4a"
+OUT = SM / "Ajja_Liveset3h_SM_series_WetDream_STROBE140_60fps_FADE_v3.mp4"
+OUT_2GB = SM / "Ajja_Liveset3h_SM_series_WetDream_STROBE140_60fps_FADE_v3_2GB.mp4"
 RUN_TIME = 10774.336
 
 
@@ -25,12 +25,12 @@ def probe(p):
 
 
 def build_hypo_continuous():
-    if HYPO_MIX.exists() and HYPO_MIX.stat().st_size > 1_000_000:
-        log(f"hypo v3 exists {HYPO_MIX.stat().st_size/1e6:.1f}MB")
+    if bed_mix.exists() and bed_mix.stat().st_size > 1_000_000:
+        log(f"bed v3 exists {bed_mix.stat().st_size/1e6:.1f}MB")
         return True
     parts = sorted(PARTS.glob("[0-9][0-9].m4a"))
     if not parts:
-        log("no hypo parts")
+        log("no bed parts")
         return False
     n = len(parts)
     cmd = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error"]
@@ -39,17 +39,17 @@ def build_hypo_continuous():
     labels = "".join(f"[{i}:a]" for i in range(n))
     fc = f"{labels}concat=n={n}:v=0:a=1,aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo[aout]"
     cmd += ["-filter_complex", fc, "-map", "[aout]",
-            "-c:a", "aac", "-b:a", "192k", str(HYPO_MIX)]
-    log(f"concat-filter hypo mix from {n} parts...")
+            "-c:a", "aac", "-b:a", "192k", str(bed_mix)]
+    log(f"concat-filter bed mix from {n} parts...")
     r = subprocess.run(cmd, capture_output=True, text=True)
-    log(f"hypo rc={r.returncode} dur={probe(HYPO_MIX):.1f}s size={HYPO_MIX.stat().st_size/1e6:.1f}MB")
+    log(f"bed rc={r.returncode} dur={probe(bed_mix):.1f}s size={bed_mix.stat().st_size/1e6:.1f}MB")
     return r.returncode == 0
 
 
 def mux():
     if OUT.exists():
         OUT.unlink()
-    # normalize=0 -> plain sum, no dropout renormalization (fixes hypnoshit cutouts)
+    # normalize=0 -> plain sum, no dropout renormalization (fixes audio_src cutouts)
     fc = (
         "[1:a]volume=0.70[bgm];"
         "[2:a]volume=0.95[hyp];"
@@ -61,7 +61,7 @@ def mux():
         ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
          "-i", str(VIDEO_FADE),
          "-i", str(AJJA),
-         "-i", str(HYPO_MIX),
+         "-i", str(bed_mix),
          "-filter_complex", fc,
          "-map", "0:v", "-map", "[aout]",
          "-c:v", "copy",
@@ -101,7 +101,7 @@ def main():
         if not p.exists():
             sys.exit(f"missing {p}")
     if not build_hypo_continuous():
-        sys.exit("hypo mix failed")
+        sys.exit("bed mix failed")
     if not mux():
         sys.exit("mux failed")
     if not compress():

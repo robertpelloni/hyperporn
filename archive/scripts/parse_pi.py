@@ -22,9 +22,9 @@ for line in p.read_text(encoding="utf-8",errors="ignore").splitlines():
 print(f"USERS={len(users)} ASSISTS={len(assists)}")
 for ts,tx in users:
   print("====USER",ts,"====")
-  print(tx[:800].replace(chr(13),\" \").replace(chr(10),\" | \"))
+  print(tx[:800].replace(chr(13)," ").replace(chr(10)," | "))
 print("====ASSIST-LAST15====")
 for ts,tx in assists[-15:]:
   print("----ASSIST",ts,"----")
-  print(tx[:1200].replace(chr(13),\" \").replace(chr(10),\" | \"))
+  print(tx[:1200].replace(chr(13)," ").replace(chr(10)," | "))
 

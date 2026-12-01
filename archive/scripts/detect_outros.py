@@ -1,7 +1,7 @@
 import subprocess, json
 from pathlib import Path
 
-SISSY = Path(r"C:\Users\hyper\Videos\sissymaker")
+SM = Path(r"C:\Users\hyper\Videos\SM_series")
 W, H = 160, 90  # tiny proxy for stats only
 PX = W * H
 
@@ -28,11 +28,11 @@ def luma_stats(src, ss, n=1):
         out.append((mean, var ** 0.5))
     return out
 
-TRIM = json.loads((SISSY / "intro_trims.json").read_text())
+TRIM = json.loads((SM / "intro_trims.json").read_text())
 results = {}
 
 for name in TRIM:
-    src = SISSY / name
+    src = SM / name
     if not src.exists():
         continue
     dur = probe_dur(src)
@@ -69,5 +69,5 @@ for name in TRIM:
         tag = "OUT" if is_outro(mean, sd) else "   "
         print(f"    -{back:5.1f}s mean={mean:6.1f} sd={sd:5.1f} {tag}")
 
-(SISSY / "outro_trims.json").write_text(json.dumps(results, indent=2), encoding="utf-8")
+(SM / "outro_trims.json").write_text(json.dumps(results, indent=2), encoding="utf-8")
 print("WROTE outro_trims.json")

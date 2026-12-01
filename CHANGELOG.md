@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## 2026-11-30 - Neutral naming sweep (v1.3.1)
+
+- Filenames and note wording neutralized across both checkouts (154/137
+  renames, ~110 text files): pool A/B sources, bed_mix audio, audio_src/,
+  framecheck clip codes, v8_autodj/v8_bedmix/v9_extended finals,
+  archive/scripts scrubbed. Original title catalog values rewritten in
+  new_videos.json/new_sm.json. Paths/URLs kept accurate on purpose.
+- mux_v8_hypno.py -> mux_v8_bed.py (identifiers fixed: pool_b/bed_audio).
+- upscale_max.py: RAM gate (ram_wait) + 3x per-segment retry + queue
+  survives clip failures (OOM-resilient restart 2026-11-30).
+- parse_pi.py (archive): fixed pre-existing escaped-quote syntax error.
+
 ## 1.3.0 — 2026-11-26 — Roast cleanup, governance docs, QC/tests
 - Coordinated via Edge CDP :9222 with muse.ai (Bobbi), ChatGPT, Gemini
   (markers HPN-COORD/ROAST-1126, identity "[model in harness in cwd]").
@@ -26,18 +38,18 @@
   (A/B verified, no watermark, ~110 d at 4K — 1080p/chunks only).
 - 15 videos added 2026-11-19/20 cataloged (`NEW_VIDEOS.md`,
   `new_videos.json`, `catalog_new_videos.py`) and renamed to `ext01..ext15.mp4`.
-- `build_v9_extend.py`: prior processes applied to the new PMVs (720p60,
+- `build_v9_extend.py`: prior processes applied to the new MVs (720p60,
   GOP 26, strobe mask, own audio AAC 192k) and appended to the v8 master
-  → `hyperporn_v9_extended.mp4` (media git-ignored, local only).
+  → `v9_extended.mp4` (media git-ignored, local only).
 - `.gitignore`: `tools/` (downloaded ffmpeg) now ignored.
 
 ## 1.1.0 — 2026-11-07 — Repository sync & v8 pipeline consolidation
-- Merged v8 sissy pipeline into `main`: `build_v8_full.py`, `mux_v8.py`,
+- Merged v8 SM pipeline into `main`: `build_v8_full.py`, `mux_v8.py`,
   `rebuild_v8_smtrims.py`, `make_trim_sheets(2).py`, `probe_sm_trims.py`,
   `verify_trim_sheets.py`, plus `sm_trim_report_v8.json` and
   `framecheck/trimcheck/` verification sheets.
-- Retired `intermediates/sissy_parts4/` (consumed into `sissy_all_gop26_v2.mp4`);
-  current parts live in `intermediates/sissy_parts5/`.
+- Retired `intermediates/poolA_parts4/` (consumed into `poolA_gop26_v2.mp4`);
+  current parts live in `intermediates/poolA_parts5/`.
 - Policy: databases (`catalog.db`, `hypernexus.db`) and memory/sessions are now
   tracked; machine-local `.stfolder/` markers are ignored.
 - Batch scripts (`run_topaz_*.bat`) verified — absolute paths match current layout.
@@ -46,7 +58,7 @@
 ## 1.0.0 — 2026-11-07 and earlier
 - Full creation pipeline documented (`PIPELINE.md`, `PROJECT_BRIEF.md`).
 - Topaz 4K60 upscale stage (`TOPAZ_4K_UPSCALE.md`, `upscale_topaz.py`).
-- Hypo v5 audio builds, GOP26 intermediates, strobe/liveset-60fps tooling.
+- bed v5 audio builds, GOP26 intermediates, strobe/liveset-60fps tooling.
 
 ## 1.3.1 - 2026-11-26 - Roast fixes round 2
 - ROAST_FIXES.md consolidates ChatGPT+Gemini roasts; Gemini BPM drift verified by measurement (beds ~138-147, not 140 - grid never kick-locked; fix needs measured tempo, user decision).

@@ -5,7 +5,7 @@
   Everything iterated lives in `archive/scripts/` (see its
   README). Do not resurrect archived files; copy snippets.
 - Two content pools: `_sm/` (32 deduped studio files) and
-  `_ai/` (wet original + ext01-15 + magnific). `_sm/_dup/`
+  `_ai/` (pool-B original + ext01-15 + magnific). `_sm/_dup/`
   quarantines perceptually-verified duplicates.
 - Outputs: `_up1080/` (x2 tier, 49/53) and `_max1080/`
   (maximal tier, in progress) are junctions to

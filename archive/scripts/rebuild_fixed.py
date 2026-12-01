@@ -9,21 +9,21 @@ stays intact (YUV multiply was tinting green).
 import subprocess, sys, time
 from pathlib import Path
 
-SISSY_DIR = Path(r"C:\Users\hyper\Videos\sissymaker")
+SISSY_DIR = Path(r"C:\Users\hyper\Videos\SM_series")
 AUDIO = Path(r"C:\Users\hyper\Music\Ajja 2026 (Modern Psytrance of Today) @DimensionFestivalNZ.mp3")
 
 JOBS = {
     # name: (source non-fade liveset, period_frames, fade_in_frames, fade_out_frames)
     "14BEATS": (
-        SISSY_DIR / "Ajja_Liveset3h_Sissymaker_WetDream_14BEATS_60fps.mp4",
+        SISSY_DIR / "Ajja_Liveset3h_SM_series_WetDream_14BEATS_60fps.mp4",
         360, 4, 6,
     ),
     "14bpm": (
-        SISSY_DIR / "Ajja_Liveset3h_Sissymaker_WetDream_14bpm_60fps.mp4",
+        SISSY_DIR / "Ajja_Liveset3h_SM_series_WetDream_14bpm_60fps.mp4",
         257, 4, 6,
     ),
     "STROBE140": (
-        SISSY_DIR / "Ajja_Liveset3h_Sissymaker_WetDream_STROBE140_60fps.mp4",
+        SISSY_DIR / "Ajja_Liveset3h_SM_series_WetDream_STROBE140_60fps.mp4",
         26, 2, 4,
     ),
 }
@@ -57,7 +57,7 @@ def make_mask(period, fi, fo, path):
     return ok
 
 def fade_variant(tag, src, period, fi, fo):
-    out = SISSY_DIR / f"Ajja_Liveset3h_Sissymaker_WetDream_{tag}_60fps_FADE.mp4"
+    out = SISSY_DIR / f"Ajja_Liveset3h_SM_series_WetDream_{tag}_60fps_FADE.mp4"
     mask = SISSY_DIR / f"mask_p{period}.mp4"
     if not make_mask(period, fi, fo, mask):
         return False
@@ -93,7 +93,7 @@ def main():
             sys.exit(1)
         if not fade_variant(tag, src, period, fi, fo):
             sys.exit(1)
-        p = SISSY_DIR / f"Ajja_Liveset3h_Sissymaker_WetDream_{tag}_60fps_FADE.mp4"
+        p = SISSY_DIR / f"Ajja_Liveset3h_SM_series_WetDream_{tag}_60fps_FADE.mp4"
         print("DONE", p.name, f"{p.stat().st_size/1e6:.1f}MB", flush=True)
 
     print("REBUILD_ALL_OK", flush=True)

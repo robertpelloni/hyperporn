@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Remux the alt-audio 2GB with the v5 hypnoshit bed (video copy, audio re-mix),
+"""Remux the alt-audio 2GB with the v5 audio_src bed (video copy, audio re-mix),
 then split into 4 pieces each < 512MB.
 
-Stage 1: ffmpeg -c:v copy + audio mix (music_bed*0.70 + hypo_mix_v5*0.95)
+Stage 1: ffmpeg -c:v copy + audio mix (music_bed*0.70 + bed_mix_v5*0.95)
          -> ハイパーポルノ_alt_v5.mp4  (~1.9GB)
 Stage 2: -f segment keyframe-aligned -c copy -> 4 pieces ~475MB each
 """
@@ -13,10 +13,10 @@ from pathlib import Path
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
-S = Path(r"C:\Users\hyper\Videos\sissymaker")
+S = Path(r"C:\Users\hyper\Videos\SM_series")
 SRC_2GB = S / "ハイパーポルノ.mp4"          # existing alt-audio 2GB (video reused)
 MUSIC = S / "alt_audio_rg" / "music_bed.m4a"
-HYPO = S / "hypo_mix_v5.m4a"
+bed = S / "bed_mix_v5.m4a"
 OUT = S / "ハイパーポルノ_alt_v5.mp4"
 PIECE_PREFIX = "ハイパーポルノ_alt_v5_p"
 
@@ -29,7 +29,7 @@ def probe(p):
         capture_output=True, text=True, check=True)
     return float(r.stdout.strip())
 
-for p in (SRC_2GB, MUSIC, HYPO):
+for p in (SRC_2GB, MUSIC, bed):
     if not p.exists():
         log(f"MISSING {p}")
         sys.exit(1)
@@ -38,7 +38,7 @@ for p in (SRC_2GB, MUSIC, HYPO):
 if not (OUT.exists() and OUT.stat().st_size > 1_800_000_000):
     cmd = [
         "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
-        "-i", str(SRC_2GB), "-i", str(MUSIC), "-i", str(HYPO),
+        "-i", str(SRC_2GB), "-i", str(MUSIC), "-i", str(bed),
         "-map", "0:v:0",
         "-filter_complex",
         # hyp v5 is +4.3dB hotter than v4 (compressor makeup), so 0.95*10^(-4.3/20)

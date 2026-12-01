@@ -3,14 +3,14 @@ import subprocess, sys
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-SISSY_DIR = Path(r"C:\Users\hyper\Videos\sissymaker")
+SISSY_DIR = Path(r"C:\Users\hyper\Videos\SM_series")
 INTER = SISSY_DIR / "intermediates"
 SISSY_INT = INTER / "sissy_gop26.mp4"
-WET_INT = INTER / "wet_gop26.mp4"
+WET_INT = INTER / "poolB_gop26.mp4"
 AUDIO = Path(r"C:\Users\hyper\Music\Ajja 2026 (Modern Psytrance of Today) @DimensionFestivalNZ.mp3")
 clip_dur, fi, fo, frames = 26 / 60.0, 0.035, 0.05, 26
 out_dir = SISSY_DIR / "fadeclips_strobe"
-final = SISSY_DIR / "Ajja_Liveset3h_Sissymaker_WetDream_STROBE140_60fps_FADE.mp4"
+final = SISSY_DIR / "Ajja_Liveset3h_SM_series_WetDream_STROBE140_60fps_FADE.mp4"
 
 def probe(p):
     r = subprocess.run(

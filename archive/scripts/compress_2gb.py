@@ -1,9 +1,9 @@
 import subprocess, sys, time
 from pathlib import Path
 
-SISSY = Path(r"C:\Users\hyper\Videos\sissymaker")
-SRC = SISSY / "Ajja_Liveset3h_Sissymaker_WetDream_STROBE140_60fps_FADE_v2b.mp4"
-OUT = SISSY / "Ajja_Liveset3h_Sissymaker_WetDream_STROBE140_60fps_FADE_v2b_2GB.mp4"
+SM = Path(r"C:\Users\hyper\Videos\SM_series")
+SRC = SM / "Ajja_Liveset3h_SM_series_WetDream_STROBE140_60fps_FADE_v2b.mp4"
+OUT = SM / "Ajja_Liveset3h_SM_series_WetDream_STROBE140_60fps_FADE_v2b_2GB.mp4"
 
 def log(m):
     print(f"{time.strftime('%H:%M:%S')} {m}", flush=True)

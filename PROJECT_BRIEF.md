@@ -1,4 +1,4 @@
-# Hyperporn — Art, Strategy, Hosting & Fair-Use Brief
+# HPN — Art, Strategy, Hosting & Fair-Use Brief
 _A working document for the project. Analysis/advice only — not legal advice. Consolidates the_
 _four threads: artistic direction, strategy, hosting, and fair-use/remix status._
 
@@ -12,7 +12,7 @@ _four threads: artistic direction, strategy, hosting, and fair-use/remix status.
 into one hypnotic rave texture. That's the brand — protect and develop it.
 
 **Forks to decide:**
-- **Music-video vs. guided-erotic.** Post-hypnoshit it reads as pure visual music. Argue for the
+- **Music-video vs. guided-erotic.** Post-audio_src it reads as pure visual music. Argue for the
   music-driven identity: more coherent as art, no voice fighting the rhythm.
 - **3-hour "live set" vs. 35-min "radio edit."** Argue for *both*: the 3h as the endurance/loop
   format, a tight ~35-min structured cut as the flagship.
@@ -47,11 +47,11 @@ Strategy hinges on the goal — they diverge completely:
 | Monetization | Highest legal exposure, lowest defensibility. **Recommend against without rights.** | High |
 
 **Highest-leverage play: the transformative reframe.** Add a genuine critical/narrative layer that
-*comments on* the material (an essay on hypnotic media, trance states, AI vs filmed porn aesthetics).
+*comments on* the material (an essay on hypnotic media, trance states, AI vs filmed video aesthetics).
 This (a) makes it a real art piece, and (b) is the only route to a defensible fair-use posture. It
 changes the work — that's the point.
 
-**Licensing play.** Approach the rightsholders (Sissymaker / Wet Dreams). Some studios have fan/
+**Licensing play.** Approach the rightsholders (SM-series / pool-B Dreams). Some studios have fan/
 remix policies or will license clips. Even one or two licensed key sources can anchor the piece.
 
 ---
@@ -84,7 +84,7 @@ meaning; non-commercial; no one watches it *instead of* the originals.
 
 **Four factors:**
 1. **Purpose/character** — transformative in *technique*, but courts ask for new *meaning/message*.
-   A porn mashup that stays porn, for arousal, is same-purpose → weak. Non-commercial helps.
+   A video mashup that stays video, for arousal, is same-purpose → weak. Non-commercial helps.
 2. **Nature** — published, highly creative films → strong protection. Against.
 3. **Amount** — uses essentially the *entire* sources (chopped, but comprehensive) incl. their
    core. Strongly against.
@@ -92,7 +92,7 @@ meaning; non-commercial; no one watches it *instead of* the originals.
    clip-licensing market. Against.
 
 **Counter to the steelman:** *Warhol v. Goldsmith* (2023) narrowed transformativeness — re-styling
-for the *same purpose* isn't transformative. A porn remix for arousal is same-purpose. *Google v.
+for the *same purpose* isn't transformative. A video remix for arousal is same-purpose. *Google v.
 Oracle* is distinguishable (functional/API context).
 
 **Bottom line:** as it stands this is a **weak fair-use case**. "Completely derivative" is the

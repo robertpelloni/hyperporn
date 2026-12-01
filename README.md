@@ -1,4 +1,4 @@
-# hyperporn
+# HPN
 
 A video-processing pipeline workspace: Python/ffmpeg tooling that cuts,
 grades, and assembles long-form beat-synced music videos from source
