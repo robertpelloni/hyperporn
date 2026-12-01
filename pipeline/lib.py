@@ -1,0 +1,116 @@
+"""pipeline.lib - shared helpers for the speed/BPM pipeline.
+
+Everything here is pure or subprocess-thin so it is testable. The step
+scripts in pipeline/steps/ contain only orchestration and docs.
+"""
+import json
+import shutil
+import subprocess
+import time
+from pathlib import Path
+
+PIPE = Path(__file__).resolve().parent
+WORK = PIPE.parent  # repo root (G:\\hyperporn or the C: checkout)
+FFD = WORK / "tools" / "ffmpeg-7.1.1-essentials_build" / "bin"
+FF, FP = FFD / "ffmpeg.exe", FFD / "ffprobe.exe"
+
+# Verified-OK tolerance for frame counts after retiming (encoder tail).
+FRAME_TOL = 3
+
+
+def clip_stem(path_or_name):
+    """Clip stem with tier suffixes stripped: 'x_max1080p60' -> 'x'.
+
+    Output naming stays clean no matter which tier library feeds the
+    pipeline (_up1080, _max1080, or raw sources)."""
+    stem = Path(path_or_name).stem
+    for suffix in ("_max1080p60", "_1080p60"):
+        if stem.endswith(suffix):
+            stem = stem[: -len(suffix)]
+    return stem
+
+
+def log(msg):
+    print(f"{time.strftime('%H:%M:%S')} {msg}", flush=True)
+
+
+def load_config():
+    cfg = json.loads((PIPE / "config.json").read_text(encoding="utf-8"))
+    cfg["fps"] = 60.0
+    return cfg
+
+
+def probe(path):
+    """Return dict(w,h,fps,frames,dur) for a video file."""
+    r = subprocess.run(
+        [str(FP), "-v", "error", "-show_entries",
+         "stream=codec_type,width,height,avg_frame_rate,nb_frames",
+         "-show_entries", "format=duration", "-of", "json", str(path)],
+        capture_output=True, text=True)
+    d = json.loads(r.stdout)
+    v = next(s for s in d["streams"] if s["codec_type"] == "video")
+    num, _, den = v["avg_frame_rate"].partition("/")
+    rate = float(num) / float(den or 1) if float(den or 1) else 0.0
+    return {"w": v["width"], "h": v["height"], "fps": rate,
+            "frames": int(v.get("nb_frames") or 0),
+            "dur": float(d["format"]["duration"])}
+
+
+def free_gb(path=None):
+    return shutil.disk_usage(path or WORK).free / 1e9
+
+
+def verify(path, expect_frames, expect_fps=60.0, expect_wh=(1920, 1080)):
+    """Frame-exact verification gate: True only if the file matches spec."""
+    if not Path(path).exists():
+        return False
+    try:
+        i = probe(path)
+    except Exception:
+        return False
+    return (abs(i["frames"] - expect_frames) <= FRAME_TOL
+            and abs(i["fps"] - expect_fps) < 0.5
+            and (i["w"], i["h"]) == expect_wh)
+
+
+def beat_cut_positions(frames, fps, bpm, beats_per_atom):
+    """Drift-free atom boundaries for a clip.
+
+    Beat i sits at frame round(i * fps * 60 / bpm). Independent rounding
+    (not accumulation) keeps every boundary within 0.5 frame of the true
+    grid forever - this is the fix for the 26-frame drift documented in
+    ROAST_FIXES.md. Atom boundaries take every `beats_per_atom` beats.
+    Frames beyond the last full atom form a trailing tail atom.
+    Returns [(start, end), ...] covering [0, frames) exactly once.
+    """
+    if frames <= 0 or beats_per_atom <= 0:
+        raise ValueError("frames and beats_per_atom must be positive")
+    step = fps * 60.0 / bpm * beats_per_atom
+    bounds = [0]
+    k = 1
+    while round(k * step) < frames:
+        bounds.append(round(k * step))
+        k += 1
+    bounds.append(frames)
+    return [(bounds[i], bounds[i + 1]) for i in range(len(bounds) - 1)
+            if bounds[i + 1] > bounds[i]]
+
+
+def dip_multiplier_expr(atom_len, floor, position):
+    """Geq multiplier expression for one triangular dip per atom.
+
+    position='center': 1 at edges, `floor` at middle (no boundary flash).
+    position='start' : `floor` at frame 0, 1 at last frame.
+    N is the geq frame counter; L is the atom length baked in per call.
+    """
+    if position == "center":
+        tri = f"abs(2*N/({atom_len}-1)-1)" if atom_len > 1 else "1"
+    elif position == "start":
+        tri = f"N/({atom_len}-1)" if atom_len > 1 else "1"
+    else:
+        raise ValueError(f"unknown dip position: {position}")
+    return f"{floor}+(1-{floor})*{tri}"
+
+
+def run(cmd):
+    return subprocess.run(cmd, capture_output=True, text=True)
