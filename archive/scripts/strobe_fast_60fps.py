@@ -4,13 +4,13 @@ import subprocess, sys
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-SISSY_DIR = Path(r"C:\Users\hyper\Videos\sissymaker")
+SISSY_DIR = Path(r"C:\Users\hyper\Videos\SM_series")
 OUT = SISSY_DIR / "liveset60_strobe"
 INTER = SISSY_DIR / "intermediates"
 SISSY_INT = INTER / "sissy_gop26.mp4"
-WET_INT = INTER / "wet_gop26.mp4"
+WET_INT = INTER / "poolB_gop26.mp4"
 AUDIO = Path(r"C:\Users\hyper\Music\Ajja 2026 (Modern Psytrance of Today) @DimensionFestivalNZ.mp3")
-FINAL = SISSY_DIR / "Ajja_Liveset3h_Sissymaker_WetDream_STROBE140_60fps.mp4"
+FINAL = SISSY_DIR / "Ajja_Liveset3h_SM_series_WetDream_STROBE140_60fps.mp4"
 
 CLIP_FRAMES = 26
 CLIP_DUR = CLIP_FRAMES / 60.0  # 0.433333s
@@ -27,7 +27,7 @@ def main():
     wet_dur = probe(WET_INT)
     audio_dur = probe(AUDIO)
     n_clips = int(audio_dur / CLIP_DUR) + 1
-    print(f"sissy={sissy_dur:.1f} wet={wet_dur:.1f} audio={audio_dur:.1f} n_clips={n_clips}", flush=True)
+    print(f"SM={sissy_dur:.1f} pool_B={wet_dur:.1f} audio={audio_dur:.1f} n_clips={n_clips}", flush=True)
 
     OUT.mkdir(exist_ok=True)
 

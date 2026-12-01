@@ -4,21 +4,21 @@ import subprocess, sys, shutil
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-SISSY_DIR = Path(r"C:\Users\hyper\Videos\sissymaker")
+SISSY_DIR = Path(r"C:\Users\hyper\Videos\SM_series")
 INTER = SISSY_DIR / "intermediates"
 SISSY_INT = INTER / "sissy_gop26.mp4"
-WET_INT = INTER / "wet_gop26.mp4"
+WET_INT = INTER / "poolB_gop26.mp4"
 AUDIO = Path(r"C:\Users\hyper\Music\Ajja 2026 (Modern Psytrance of Today) @DimensionFestivalNZ.mp3")
 W, H, FPS = 1280, 720, 60
 
 # tag, clip_sec, fade_in_sec, fade_out_sec, frames_per_clip, out_name
 JOBS = {
     "14beats": (6.0, 0.07, 0.10, 360,
-                "Ajja_Liveset3h_Sissymaker_WetDream_14BEATS_60fps_FADE.mp4"),
+                "Ajja_Liveset3h_SM_series_WetDream_14BEATS_60fps_FADE.mp4"),
     "14bpm": (60.0 / 14.0, 0.07, 0.10, 257,
-              "Ajja_Liveset3h_Sissymaker_WetDream_14bpm_60fps_FADE.mp4"),
+              "Ajja_Liveset3h_SM_series_WetDream_14bpm_60fps_FADE.mp4"),
     "strobe": (26.0 / 60.0, 0.035, 0.05, 26,
-               "Ajja_Liveset3h_Sissymaker_WetDream_STROBE140_60fps_FADE.mp4"),
+               "Ajja_Liveset3h_SM_series_WetDream_STROBE140_60fps_FADE.mp4"),
 }
 
 def probe(p):

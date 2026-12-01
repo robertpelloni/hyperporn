@@ -9,20 +9,20 @@ Per-file setpts=N/FPS/TB forces exact CFR; then concat -c copy.
 import subprocess, sys
 from pathlib import Path
 
-SISSY_DIR = Path(r"C:\Users\hyper\Videos\sissymaker")
+SISSY_DIR = Path(r"C:\Users\hyper\Videos\SM_series")
 OUT = SISSY_DIR / "intermediates"
 OUT.mkdir(exist_ok=True)
 
-SISSY = [
-    SISSY_DIR / "Sissy Maker 1 by Emperor Hypnos (1).mp4",
-    SISSY_DIR / "Emperor Hypnos Sissymaker II (1).mp4",
-    SISSY_DIR / "EmperorHypnos - Sissy Maker III [720p].mp4",
-    SISSY_DIR / "Sissy Maker IV by Emperor Hypnos (1).mp4",
-    SISSY_DIR / "Sissymaker 5 - EmperorHypnos.mp4",
-    SISSY_DIR / "Sissy Maker 6 by Emperor Hypnos (1).mp4",
-    SISSY_DIR / "Sissymaker 7 BBC edition.mp4",
-    SISSY_DIR / "Sissymaker 8 - Rapture PMV (1).mp4",
-    SISSY_DIR / "SissyMaker 9 - Breed Black PMV (1).mp4",
+SM = [
+    SISSY_DIR / "SM_series 1 by EH_studio (1).mp4",
+    SISSY_DIR / "EH_studio SM_series II (1).mp4",
+    SISSY_DIR / "EH_studio - SM_series III [720p].mp4",
+    SISSY_DIR / "SM_series IV by EH_studio (1).mp4",
+    SISSY_DIR / "SM_series 5 - EH_studio.mp4",
+    SISSY_DIR / "SM_series 6 by EH_studio (1).mp4",
+    SISSY_DIR / "SM_series 7 BB edition.mp4",
+    SISSY_DIR / "SM_series 8 - Rapture MV (1).mp4",
+    SISSY_DIR / "SM_series 9 - Breed Black MV (1).mp4",
 ]
 W, H, FPS = 1280, 720, 60
 KEYINT = 26
@@ -45,7 +45,7 @@ def dur(p):
 tmp = OUT / "sissy_norm"
 tmp.mkdir(exist_ok=True)
 parts = []
-for i, src in enumerate(SISSY):
+for i, src in enumerate(SM):
     part = tmp / f"part_{i:02d}.mp4"
     parts.append(part)
     if part.exists() and part.stat().st_size > 100_000:

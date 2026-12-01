@@ -4,10 +4,10 @@ import sys
 import time
 from pathlib import Path
 
-SISSY = Path(r"C:\Users\hyper\Videos\sissymaker")
-WORK = SISSY / "alt_audio_rg"
-VIDEO = SISSY / "liveset60_strobe" / "video_fade.mp4"
-HYPO = SISSY / "hypo_mix_v3.m4a"
+SM = Path(r"C:\Users\hyper\Videos\SM_series")
+WORK = SM / "alt_audio_rg"
+VIDEO = SM / "liveset60_strobe" / "video_fade.mp4"
+bed = SM / "bed_mix_v3.m4a"
 
 SINGLES = [
     "Mad Tribe - 2017 - Alien's Slave.mp3",
@@ -21,10 +21,10 @@ SINGLES = [
 AJJA = "Ajja - 2026 - Dimension Festival NZ (live).mp3"
 SHUFFLE_SEED = 140
 
-OUT_NORM_FULL = SISSY / "ハイパーポルノ_full.mp4"
-OUT_ALT_FULL = SISSY / "ハイパーポルノ_altaudio_full.mp4"
-OUT_NORM_2GB = SISSY / "ハイパーポルノ_2GB.mp4"
-OUT_ALT_2GB = SISSY / "ハイパーポルノ_altaudio_2GB.mp4"
+OUT_NORM_FULL = SM / "ハイパーポルノ_full.mp4"
+OUT_ALT_FULL = SM / "ハイパーポルノ_altaudio_full.mp4"
+OUT_NORM_2GB = SM / "ハイパーポルノ_2GB.mp4"
+OUT_ALT_2GB = SM / "ハイパーポルノ_altaudio_2GB.mp4"
 
 RUN_TIME = 10774.336
 MUS_VOL = "0.70"
@@ -74,11 +74,11 @@ def concat_filter(inputs, out, label):
 
 def build_music_bed():
     WORK.mkdir(exist_ok=True)
-    single_paths = [SISSY / n for n in SINGLES]
+    single_paths = [SM / n for n in SINGLES]
     for p in single_paths:
         if not p.exists():
             sys.exit(f"missing single {p}")
-    ajja = SISSY / AJJA
+    ajja = SM / AJJA
     if not ajja.exists():
         sys.exit(f"missing ajja {ajja}")
 
@@ -128,7 +128,7 @@ def mux_full(music_src, out):
         ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
          "-i", str(VIDEO),
          "-i", str(music_src),
-         "-i", str(HYPO),
+         "-i", str(bed),
          "-filter_complex", fc,
          "-map", "0:v", "-map", "[aout]",
          "-c:v", "copy",
@@ -172,12 +172,12 @@ def compress(src, out):
 
 
 def main():
-    for p in (VIDEO, HYPO):
+    for p in (VIDEO, bed):
         if not p.exists():
             sys.exit(f"missing {p}")
 
     music_bed = build_music_bed()
-    ajja = SISSY / AJJA
+    ajja = SM / AJJA
 
     if not mux_full(ajja, OUT_NORM_FULL):
         sys.exit("norm full failed")

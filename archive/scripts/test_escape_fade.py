@@ -3,8 +3,8 @@
 import subprocess
 from pathlib import Path
 
-work = Path(r"C:\Users\hyper\Videos\sissymaker")
-src = work / "intermediates" / "wet_gop26.mp4"
+work = Path(r"C:\Users\hyper\Videos\SM_series")
+src = work / "intermediates" / "poolB_gop26.mp4"
 
 def yavg(path, t):
     png = work / "yy.png"

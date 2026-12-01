@@ -7,23 +7,23 @@ Content is brighter with skin tones and higher detail.
 import subprocess, json
 from pathlib import Path
 
-SISSY = Path(r"C:\Users\hyper\Videos\sissymaker")
+SM = Path(r"C:\Users\hyper\Videos\SM_series")
 SOURCES = [
-    "Black Owned Slut Trainer Emperor Hypnos (1).mp4",
-    "Cum Slut Destiny 2 EmperorHypnos (1).mp4",
-    "Emperor Hypnos   Sissymaker 6 (1).mp4",
+    "Black Owned S Trainer EH_studio (1).mp4",
+    "X S Destiny 2 EH_studio (1).mp4",
+    "EH_studio   SM_series 6 (1).mp4",
     "fbj2233 - SMX.mp4",
-    "IntenseObsessions - EmperorHypnos Sissy maker 1- HD upscale and clean sound.mp4",
-    "Music Video - Emperorhypnos - Sissy Cocksucking Submission (1).mp4",
-    "Music Video - Emperorhypnos - Sissymaker Ii (1).mp4",
-    "Music Video - Emperorhypnos - Sissymaker Iii (1).mp4",
+    "IntenseObsessions - EH_studio SM_series 1- HD upscale and clean sound.mp4",
+    "Music Video - EH_studio - SM Cocksucking Submission (1).mp4",
+    "Music Video - EH_studio - SM_series Ii (1).mp4",
+    "Music Video - EH_studio - SM_series Iii (1).mp4",
     "PMVArchive - SM9 CAP.mp4",
     "PMVArchive - Ssm7 Caption HQ.mp4",
     "PMVArchive - SSM8 CANDY.mp4",
     "PMVArchive - SSMK5 - part I.mp4",
     "PMVArchive - SSMK5 - part II.mp4",
-    "Sissy Cum Dumpster Submission by EmperorHypnos (1).mp4",
-    "Sissy Maker IV by Emperor Hypnos (1).mp4",
+    "SM X Dumpster Submission by EH_studio (1).mp4",
+    "SM_series IV by EH_studio (1).mp4",
 ]
 
 def stats_window(path, start, dur=0.5):
@@ -45,7 +45,7 @@ def stats_window(path, start, dur=0.5):
     return sum(ys) / len(ys) if ys else None
 
 def detect(name):
-    p = SISSY / name
+    p = SM / name
     # sample every 1s up to 45s
     samples = []
     for t in range(0, 46):
@@ -80,7 +80,7 @@ for name in SOURCES:
     print(f"  TRIM={trim}s")
     print(f"  y0-24: {ys}")
 
-out = SISSY / "intro_trims.json"
+out = SM / "intro_trims.json"
 out.write_text(json.dumps(results, indent=2))
 print("\nWROTE", out)
 print("SUM", sum(results.values()), "seconds of intro total")

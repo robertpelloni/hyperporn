@@ -5,12 +5,12 @@ import time
 from pathlib import Path
 
 VID = Path(r"C:\Users\hyper\Videos")
-SISSY = Path(r"C:\Users\hyper\Videos\sissymaker")
-WORK = SISSY / "alt_audio"
+SM = Path(r"C:\Users\hyper\Videos\SM_series")
+WORK = SM / "alt_audio"
 AJJA = Path(r"C:\Users\hyper\Music\Ajja - 2026 - Dimension Festival NZ (live).mp3")
-HYPO = SISSY / "hypo_mix_v3.m4a"
-SRC_VIDEO = SISSY / "ハイパーポルノ.mp4"
-OUT = SISSY / "ハイパーポルノ_altaudio.mp4"
+bed = SM / "bed_mix_v3.m4a"
+SRC_VIDEO = SM / "ハイパーポルノ.mp4"
+OUT = SM / "ハイパーポルノ_altaudio.mp4"
 RUN_TIME = 10774.336
 
 SINGLES = [
@@ -86,7 +86,7 @@ def concat_filter(inputs, out, label):
 
 
 def main():
-    for p in (SRC_VIDEO, AJJA, HYPO):
+    for p in (SRC_VIDEO, AJJA, bed):
         if not p.exists():
             sys.exit(f"missing {p}")
 
@@ -136,7 +136,7 @@ def main():
         ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
          "-i", str(SRC_VIDEO),
          "-i", str(music_bed),
-         "-i", str(HYPO),
+         "-i", str(bed),
          "-filter_complex", fc,
          "-map", "0:v", "-map", "[aout]",
          "-c:v", "copy",

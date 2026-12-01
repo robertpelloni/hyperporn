@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """
-rebuild_nohyp.py — Rebuild the hyperporn mashup WITHOUT any hypnoshit.
+rebuild_nohyp.py — Rebuild the HPN mashup WITHOUT any audio_src.
 
 Video stream is copied from the existing 2 GB deliverable (already strobe-cut +
-masked); only the audio bed changes. Three porn mixes:
+masked); only the audio bed changes. Three video mixes:
   1. ajja       — Ajja 2026 Dimension Festival NZ (live)
   2. jumpstreet — Jumpstreet livesets chained to fill the runtime
   3. spacetribe — Space Tribe / Mad Tribe singles (seeded order) + Ajja remainder
 
 Each bed is ReplayGain-levelled (volume=<rg>dB per track) then limited; no
-hypnoshit vocal bed is mixed anywhere.
+audio_src vocal bed is mixed anywhere.
 
 Usage:
     python rebuild_nohyp.py beds      # build audio beds only (fast)
@@ -160,7 +160,7 @@ def main():
         return
 
     if mode in ("mux", "all"):
-        print("\n[MUX] Building the three porn mixes", flush=True)
+        print("\n[MUX] Building the three video mixes", flush=True)
         for k in ("ajja", "jumpstreet", "spacetribe"):
             mux(os.path.join(BEDS, f"{k}.m4a"), MIX_NAME[k])
 

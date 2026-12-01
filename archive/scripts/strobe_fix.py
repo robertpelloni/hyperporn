@@ -4,22 +4,22 @@ import subprocess, sys
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-SISSY_DIR = Path(r"C:\Users\hyper\Videos\sissymaker")
+SISSY_DIR = Path(r"C:\Users\hyper\Videos\SM_series")
 MUSIC = Path(r"C:\Users\hyper\Music")
 out_dir = SISSY_DIR / "clips_strobe140_fixed"
-FINAL = SISSY_DIR / "Ajja_Bazinga_Sissymaker_WetDream_STROBE140.mp4"
+FINAL = SISSY_DIR / "Ajja_Bazinga_SM_series_WetDream_STROBE140.mp4"
 AUDIO = MUSIC / "Ajja - Bazinga (2023 Revamp).mp3"
-WET = SISSY_DIR / "JPVT1109 - Wet Dreams AI Goon Therapy (parts 1-15).mp4"
-SISSY = [
-    SISSY_DIR / "Sissy Maker 1 by Emperor Hypnos (1).mp4",
-    SISSY_DIR / "Emperor Hypnos Sissymaker II (1).mp4",
-    SISSY_DIR / "EmperorHypnos - Sissy Maker III [720p].mp4",
-    SISSY_DIR / "Sissy Maker IV by Emperor Hypnos (1).mp4",
-    SISSY_DIR / "Sissymaker 5 - EmperorHypnos.mp4",
-    SISSY_DIR / "Sissy Maker 6 by Emperor Hypnos (1).mp4",
-    SISSY_DIR / "Sissymaker 7 BBC edition.mp4",
-    SISSY_DIR / "Sissymaker 8 - Rapture PMV (1).mp4",
-    SISSY_DIR / "SissyMaker 9 - Breed Black PMV (1).mp4",
+pool_B = SISSY_DIR / "JPVT1109 - pool_B Dreams AI G Therapy (parts 1-15).mp4"
+SM = [
+    SISSY_DIR / "SM_series 1 by EH_studio (1).mp4",
+    SISSY_DIR / "EH_studio SM_series II (1).mp4",
+    SISSY_DIR / "EH_studio - SM_series III [720p].mp4",
+    SISSY_DIR / "SM_series IV by EH_studio (1).mp4",
+    SISSY_DIR / "SM_series 5 - EH_studio.mp4",
+    SISSY_DIR / "SM_series 6 by EH_studio (1).mp4",
+    SISSY_DIR / "SM_series 7 BB edition.mp4",
+    SISSY_DIR / "SM_series 8 - Rapture MV (1).mp4",
+    SISSY_DIR / "SM_series 9 - Breed Black MV (1).mp4",
 ]
 CLIP_DUR = 60.0 / 140.0
 FRAMES = 13  # 13/30 = 0.4333s ≈ one beat at 140 BPM
@@ -44,8 +44,8 @@ def sissy_at(sissy_dur, sissy_total, t):
 
 def main():
     print("probing...", flush=True)
-    sissy_dur = [(p, probe(p)) for p in SISSY]
-    wet_dur = probe(WET)
+    sissy_dur = [(p, probe(p)) for p in SM]
+    wet_dur = probe(pool_B)
     audio_dur = probe(AUDIO)
     sissy_total = sum(d for _, d in sissy_dur)
     # enough clips to cover audio
@@ -62,7 +62,7 @@ def main():
             src, start = sissy_at(sissy_dur, sissy_total, (i // 2) * CLIP_DUR)
         else:
             start = ((i // 2) * CLIP_DUR) % wet_dur
-            src = WET
+            src = pool_B
         jobs.append((i, src, start, out))
     print(f"to render: {len(jobs)}", flush=True)
 

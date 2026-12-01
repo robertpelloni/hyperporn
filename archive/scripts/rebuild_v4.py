@@ -1,35 +1,35 @@
 #!/usr/bin/env python3
-"""rebuild_v4: fixed frame counts, intro+outro trims, hypnoshit v2, Ajja + Space Tribe.
+"""rebuild_v4: fixed frame counts, intro+outro trims, audio_src v2, Ajja + Space Tribe.
 
 Fixes vs v3:
   - clips cut with -frames:v 26 (v3 stream-copy -t gave 29/34/40 frame clips -> mask desync -> black flashes)
   - sm3 intro 9s -> 25s (title card runs through t=20)
   - outro tails trimmed per source
-  - hypnoshit: second half of each track only, minus last 60s, loudnorm, louder than BGM
+  - audio_src: second half of each track only, minus last 60s, loudnorm, louder than BGM
   - two BGM variants: Ajja NZ liveset and Space Tribe (3 sets concat)
 
 Outputs:
-  Ajja_Liveset3h_Sissymaker_WetDream_STROBE140_60fps_FADE_v3.mp4
-  SpaceTribe_Sissymaker_WetDream_STROBE140_60fps_FADE_v3.mp4
+  Ajja_Liveset3h_SM_series_WetDream_STROBE140_60fps_FADE_v3.mp4
+  SpaceTribe_SM_series_WetDream_STROBE140_60fps_FADE_v3.mp4
   + 2GB compressed copies
 """
 import subprocess, sys, time, json
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-SISSY = Path(r"C:\Users\hyper\Videos\sissymaker")
-INTER = SISSY / "intermediates"
+SM = Path(r"C:\Users\hyper\Videos\SM_series")
+INTER = SM / "intermediates"
 INTER.mkdir(exist_ok=True)
-HYPO_DIR = Path(r"C:\Users\hyper\Videos\hypnoshit")
+HYPO_DIR = Path(r"C:\Users\hyper\Videos\audio_src")
 MUSIC = Path(r"C:\Users\hyper\Music")
-WET_SRC = SISSY / "JPVT1109 - Wet Dreams AI Goon Therapy (parts 1-15).mp4"
+WET_SRC = SM / "JPVT1109 - pool_B Dreams AI G Therapy (parts 1-15).mp4"
 
 AJJA = MUSIC / "Ajja - 2026 - Dimension Festival NZ (live).mp3"
 ST1 = MUSIC / "Space Tribe - 2016 - Sonic Booking Podcast Episode 001 (live).mp3"
 ST2 = MUSIC / "Space Tribe - 2017 - The Big Bang (live).mp3"
 ST3 = MUSIC / "Space Tribe - 2018 - Psychedelic Rave (NL) (live).mp3"
 
-OUTDIR = SISSY / "liveset60_strobe"
+OUTDIR = SM / "liveset60_strobe"
 CLIP_FRAMES = 26
 CLIP_DUR = CLIP_FRAMES / 60.0
 W, H, FPS = 1280, 720, 60
@@ -54,19 +54,19 @@ TRIMS = {
 }
 
 SISSY_GOP = INTER / "sissy_all_gop26.mp4"
-WET_GOP = INTER / "wet_gop26.mp4"
+WET_GOP = INTER / "poolB_gop26.mp4"
 VIDEO_ONLY = OUTDIR / "video_copy.mp4"
 VIDEO_FADE = OUTDIR / "video_fade.mp4"
-MASK = SISSY / "mask_p26_fixed.mp4"
-HYPO_MIX = SISSY / "hypo_mix_v2.m4a"
-ST_MIX = SISSY / "spacetribe_mix.m4a"
+MASK = SM / "mask_p26_fixed.mp4"
+bed_mix = SM / "bed_mix_v2.m4a"
+ST_MIX = SM / "spacetribe_mix.m4a"
 
-OUT_AJJA = SISSY / "Ajja_Liveset3h_Sissymaker_WetDream_STROBE140_60fps_FADE_v3.mp4"
-OUT_ST = SISSY / "SpaceTribe_Sissymaker_WetDream_STROBE140_60fps_FADE_v3.mp4"
+OUT_AJJA = SM / "Ajja_Liveset3h_SM_series_WetDream_STROBE140_60fps_FADE_v3.mp4"
+OUT_ST = SM / "SpaceTribe_SM_series_WetDream_STROBE140_60fps_FADE_v3.mp4"
 
 HYPO_ORDER = [
     "You Cant Stop Me", "Milking Time", "Ultimate Cuckold",
-    "Drop for Teacher", "BeatrixVale", "Submissive Sissy Slut",
+    "Drop for Teacher", "BeatrixVale", "Submissive SM S",
     "Obey-Submit", "Take Your Medicine", "Penelope",
 ]
 
@@ -106,7 +106,7 @@ def norm_part(src, ss, end, out):
 
 def build_sissy_intermediate():
     if SISSY_GOP.exists() and SISSY_GOP.stat().st_size > 500_000_000:
-        log(f"sissy intermediate exists {SISSY_GOP.stat().st_size/1e6:.0f}MB")
+        log(f"SM intermediate exists {SISSY_GOP.stat().st_size/1e6:.0f}MB")
         return True
     parts_dir = INTER / "sissy_parts4"
     parts_dir.mkdir(exist_ok=True)
@@ -115,7 +115,7 @@ def build_sissy_intermediate():
     with ThreadPoolExecutor(max_workers=6) as ex:
         futs = {}
         for i, (name, (intro, outro)) in enumerate(TRIMS.items()):
-            src = SISSY / f"{name}.mp4"
+            src = SM / f"{name}.mp4"
             if not src.exists():
                 log(f"MISSING {name}")
                 ok = False
@@ -162,9 +162,9 @@ def build_sissy_intermediate():
 
 def build_wet_intermediate():
     if WET_GOP.exists() and WET_GOP.stat().st_size > 500_000_000:
-        log(f"wet intermediate exists {WET_GOP.stat().st_size/1e6:.0f}MB")
+        log(f"pool_B intermediate exists {WET_GOP.stat().st_size/1e6:.0f}MB")
         return True
-    log("building wet intermediate...")
+    log("building pool_B intermediate...")
     r = subprocess.run(
         ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
          "-i", str(WET_SRC), "-an",
@@ -175,7 +175,7 @@ def build_wet_intermediate():
          str(WET_GOP)],
         capture_output=True, text=True,
     )
-    log(f"wet rc={r.returncode} dur={probe(WET_GOP):.1f}s")
+    log(f"pool_B rc={r.returncode} dur={probe(WET_GOP):.1f}s")
     return r.returncode == 0
 
 
@@ -341,18 +341,18 @@ def find_hypo(keyword):
     return None
 
 
-def build_hypo_mix(target_dur):
-    if HYPO_MIX.exists() and HYPO_MIX.stat().st_size > 500_000:
-        log(f"hypo mix exists {HYPO_MIX.stat().st_size/1e6:.1f}MB")
+def build_bed_mix(target_dur):
+    if bed_mix.exists() and bed_mix.stat().st_size > 500_000:
+        log(f"bed mix exists {bed_mix.stat().st_size/1e6:.1f}MB")
         return True
-    parts_dir = SISSY / "hypo_parts_v2"
+    parts_dir = SM / "hypo_parts_v2"
     parts_dir.mkdir(exist_ok=True)
     parts = []
     filled = 0.0
     for key in HYPO_ORDER:
         src = find_hypo(key)
         if not src:
-            log(f"missing hypo {key}")
+            log(f"missing bed {key}")
             continue
         dur = probe(src)
         ss = dur / 2.0
@@ -374,11 +374,11 @@ def build_hypo_mix(target_dur):
                 capture_output=True, text=True,
             )
             if r.returncode != 0:
-                log(f"hypo part fail {key} {(r.stderr or '')[-200:]}")
+                log(f"bed part fail {key} {(r.stderr or '')[-200:]}")
                 continue
         parts.append(out)
         filled += take
-        log(f"  hypo part {key} +{take:.1f}s total={filled:.1f}s")
+        log(f"  bed part {key} +{take:.1f}s total={filled:.1f}s")
         if filled >= target_dur - 1:
             break
     listf = parts_dir / "list.txt"
@@ -388,10 +388,10 @@ def build_hypo_mix(target_dur):
     r = subprocess.run(
         ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
          "-f", "concat", "-safe", "0", "-i", str(listf),
-         "-c", "copy", str(HYPO_MIX)],
+         "-c", "copy", str(bed_mix)],
         capture_output=True, text=True,
     )
-    log(f"hypo mix rc={r.returncode} dur={probe(HYPO_MIX):.1f}s")
+    log(f"bed mix rc={r.returncode} dur={probe(bed_mix):.1f}s")
     return r.returncode == 0
 
 
@@ -399,7 +399,7 @@ def build_st_mix(target_dur):
     if ST_MIX.exists() and ST_MIX.stat().st_size > 500_000:
         log(f"st mix exists {ST_MIX.stat().st_size/1e6:.1f}MB")
         return True
-    parts_dir = SISSY / "st_parts"
+    parts_dir = SM / "st_parts"
     parts_dir.mkdir(exist_ok=True)
     parts = []
     filled = 0.0
@@ -454,7 +454,7 @@ def mux_audio(bgm, out, run_time):
         ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
          "-i", str(VIDEO_FADE),
          "-i", str(bgm),
-         "-i", str(HYPO_MIX),
+         "-i", str(bed_mix),
          "-filter_complex", fc,
          "-map", "0:v", "-map", "[aout]",
          "-c:v", "copy",
@@ -487,7 +487,7 @@ def compress(src, out):
 
 
 def main():
-    log("=== rebuild v4: 26-frame clips, intro+outro trim, hypo v2, Ajja+SpaceTribe ===")
+    log("=== rebuild v4: 26-frame clips, intro+outro trim, bed v2, Ajja+SpaceTribe ===")
     for p in (WET_SRC, AJJA, ST1, HYPO_DIR):
         if not p.exists():
             sys.exit(f"missing {p}")
@@ -496,20 +496,20 @@ def main():
     log(f"ajja={ajja_dur:.1f}s n_clips={n_clips}")
 
     if not build_sissy_intermediate():
-        sys.exit("sissy intermediate failed")
+        sys.exit("SM intermediate failed")
     if not build_wet_intermediate():
-        sys.exit("wet intermediate failed")
+        sys.exit("pool_B intermediate failed")
     sissy_dur = probe(SISSY_GOP)
     wet_dur = probe(WET_GOP)
-    log(f"sissy={sissy_dur:.1f} wet={wet_dur:.1f}")
+    log(f"SM={sissy_dur:.1f} pool_B={wet_dur:.1f}")
 
     if not cut_clips(n_clips, sissy_dur, wet_dur):
         sys.exit("clip cut failed")
     if not concat_clips(n_clips):
         sys.exit("concat failed")
 
-    if not build_hypo_mix(ajja_dur + 5):
-        sys.exit("hypo mix failed")
+    if not build_bed_mix(ajja_dur + 5):
+        sys.exit("bed mix failed")
     if not build_st_mix(ajja_dur + 5):
         sys.exit("st mix failed")
 
@@ -522,8 +522,8 @@ def main():
     if not mux_audio(ST_MIX, OUT_ST, run_time):
         sys.exit("st mux failed")
 
-    compress(OUT_AJJA, SISSY / OUT_AJJA.name.replace(".mp4", "_2GB.mp4"))
-    compress(OUT_ST, SISSY / OUT_ST.name.replace(".mp4", "_2GB.mp4"))
+    compress(OUT_AJJA, SM / OUT_AJJA.name.replace(".mp4", "_2GB.mp4"))
+    compress(OUT_ST, SM / OUT_ST.name.replace(".mp4", "_2GB.mp4"))
     log("REBUILD_V4_OK")
 
 

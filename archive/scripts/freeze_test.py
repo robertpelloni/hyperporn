@@ -1,6 +1,6 @@
 
 import subprocess, hashlib
-src = r'C:\Users\hyper\Videos\sissymaker\Ajja_Liveset3h_Sissymaker_WetDream_STROBE140_60fps_FADE_v2.mp4'
+src = r'C:\Users\hyper\Videos\SM_series\Ajja_Liveset3h_SM_series_WetDream_STROBE140_60fps_FADE_v2.mp4'
 # grab 5 frames spanning one full clip (26 frames = 0.433s) in the second half
 times = [8000.0, 8000.10, 8000.20, 8000.30, 8000.40]
 hashes = []

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build hypo_mix_v5.m4a (attempt 2, correct): smooth the ~6:20 volume jump.
+"""Build bed_mix_v5.m4a (attempt 2, correct): smooth the ~6:20 volume jump.
 
 Fix vs attempt 1: afade=t=in zeroes ALL audio before st — it silenced the
 first 380s. Instead, split the audio into three regions and apply the
@@ -10,9 +10,9 @@ limiter over the whole file (fast filters).
 import subprocess, sys
 from pathlib import Path
 
-S = Path(r"C:\Users\hyper\Videos\sissymaker")
-src = S / "hypo_mix_v4.m4a"
-out = S / "hypo_mix_v5.m4a"
+S = Path(r"C:\Users\hyper\Videos\SM_series")
+src = S / "bed_mix_v4.m4a"
+out = S / "bed_mix_v5.m4a"
 
 fc = (
     # region split: pre / onset slice / post

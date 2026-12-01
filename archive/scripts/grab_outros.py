@@ -1,8 +1,8 @@
 import subprocess, json
 from pathlib import Path
 
-SISSY = Path(r"C:\Users\hyper\Videos\sissymaker")
-OUT = SISSY / "framecheck" / "outro"
+SM = Path(r"C:\Users\hyper\Videos\SM_series")
+OUT = SM / "framecheck" / "outro"
 OUT.mkdir(parents=True, exist_ok=True)
 
 def probe_dur(p):
@@ -13,10 +13,10 @@ def probe_dur(p):
     )
     return float(r.stdout.strip())
 
-TRIM = json.loads((SISSY / "intro_trims.json").read_text())
+TRIM = json.loads((SM / "intro_trims.json").read_text())
 
 for name in TRIM:
-    src = SISSY / name
+    src = SM / name
     if not src.exists():
         print("MISSING", name)
         continue

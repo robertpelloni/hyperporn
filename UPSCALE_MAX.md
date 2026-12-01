@@ -2,7 +2,7 @@
 
 Requested 2026-11-24, superseding the `upscale1080.py` AI tier
 (x2 -> 1080, duplicated frames) for the clips that tier had not
-finished (drip1, ext05, ext06, wet; its 110 finished drip1 segments
+finished (drip1, ext05, ext06, pool-B; its 110 finished drip1 segments
 remain in `_up1080/work/drip1/` if ever wanted).
 
 ## Per clip (source materials in `_sm/` + `_ai/` only, one at a time)
@@ -29,9 +29,9 @@ sas, ley3, bost2, ley2, sm3, sm2, csd2, scs, bcwt, ley4, bcst,
 sm1, sgas, ley5, sm5p1, sm5p2, sm6, sm7, sm8, sm9, bost, smx,
 then AI side ext07..ext04, ext01, ext08, ext10, ext09, ext13,
 ext02/ext03 (dup-length, distinct), ext12, ext14, ext11, ext15,
-and the long tail drip1 / ext05 / ext06 / wet.
+and the long tail drip1 / ext05 / ext06 / pool-B.
 The older x2 tier (`_up1080/`, 49/53 done) has the same four
-long files left (drip1/ext05/ext06/wet); the max tier
+long files left (drip1/ext05/ext06/pool-B); the max tier
 supersedes them, so that tier resumes only if this one stops.
 
 ## Measured costs on this GTX 1060 (why this is a grind)
@@ -44,7 +44,7 @@ supersedes them, so that tier resumes only if this one stops.
 
 Library: ~36,000 s / ~1.1M source frames -> ESRGAN weeks +
 interpolation weeks. Shortest-first ordering means most clips
-finish in the first days; wet/ext05/ext06 (7,340 s combined,
+finish in the first days; pool-B/ext05/ext06 (7,340 s combined,
 ~440k source frames after drip1) dominate the tail. Resumable
 per segment; rerun `python upscale_max.py` (or with a stem to
 run one clip). Aborts below 5 GB free on G:.

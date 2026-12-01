@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""v8 full rebuild: re-cut 26f clips from sissy_all_gop26_v2 (SM intros/outros
-removed) + wet_gop26 (untouched), re-apply the 26f triangular strobe fade,
+"""v8 full rebuild: re-cut 26f clips from poolA_gop26_v2 (SM intros/outros
+removed) + poolB_gop26 (untouched), re-apply the 26f triangular strobe fade,
 in 6 disk-bounded chunks. Resumable: finished chunks are skipped.
 Output: liveset60_v8/video_fade_v8.mp4 (646461 frames, 10774.35s, no audio).
 """
@@ -9,8 +9,8 @@ from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 WORK = Path(__file__).resolve().parent
-SISSY = WORK / "intermediates" / "sissy_all_gop26_v2.mp4"
-WET = WORK / "intermediates" / "wet_gop26.mp4"
+SM = WORK / "intermediates" / "poolA_gop26_v2.mp4"
+pool_b = WORK / "intermediates" / "poolB_gop26.mp4"
 MASK = WORK / "mask_p26_fixed.mp4"
 OUTDIR = WORK / "liveset60_v8"
 CLIPS = OUTDIR / "clips_tmp"
@@ -41,7 +41,7 @@ def cut_one(args):
     out = CLIPS / f"clip_{i:06d}.mp4"
     if out.exists() and nframes(out) == CLIP_F: return 0
     if out.exists(): out.unlink()
-    src, total = (SISSY, s_frames) if i % 2 == 0 else (WET, w_frames)
+    src, total = (SM, s_frames) if i % 2 == 0 else (pool_b, w_frames)
     start_f = ((i // 2) * CLIP_F) % total
     cmd = ["ffmpeg","-y","-hide_banner","-loglevel","error",
            "-ss", f"{start_f/FPS:.6f}", "-i", str(src),
@@ -59,8 +59,8 @@ def cut_one(args):
 
 def main():
     OUTDIR.mkdir(exist_ok=True); CLIPS.mkdir(exist_ok=True)
-    s_frames, w_frames = nframes(SISSY), nframes(WET)
-    log(f"sissy={s_frames} wet={w_frames} mask={MASK.exists()}")
+    s_frames, w_frames = nframes(SM), nframes(pool_b)
+    log(f"SM={s_frames} pool_b={w_frames} mask={MASK.exists()}")
     chunks = []
     for ci in range(0, N_CLIPS, CHUNK):
         hi = min(ci + CHUNK, N_CLIPS); n = hi - ci

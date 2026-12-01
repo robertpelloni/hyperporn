@@ -1,6 +1,6 @@
 
 import subprocess
-src = r'C:\Users\hyper\Videos\sissymaker\Ajja_Liveset3h_Sissymaker_WetDream_STROBE140_60fps_FADE_v2.mp4'
+src = r'C:\Users\hyper\Videos\SM_series\Ajja_Liveset3h_SM_series_WetDream_STROBE140_60fps_FADE_v2.mp4'
 W,H=1280,720
 frame=W*H
 times = [0, 100, 500, 1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 10000, 10700]

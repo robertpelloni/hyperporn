@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""v2 rebuild: STROBE cut from clean intermediates + fixed fade + hypnoshit audio mix.
+"""v2 rebuild: STROBE cut from clean intermediates + fixed fade + audio_src audio mix.
 
 Fixes the v1 black flashes:
   1. mask frame 0 is no longer pure black (triangular dip to floor=48)
@@ -7,37 +7,37 @@ Fixes the v1 black flashes:
      (v1 used -stream_loop alone -> mask PTS reset -> half the frames
       were multiplied by black)
 
-Audio: Ajja BGM at 0.75 + sequenced hypnoshit under it at 0.40.
-Output: Ajja_Liveset3h_Sissymaker_WetDream_STROBE140_60fps_FADE_v2.mp4
+Audio: Ajja BGM at 0.75 + sequenced audio_src under it at 0.40.
+Output: Ajja_Liveset3h_SM_series_WetDream_STROBE140_60fps_FADE_v2.mp4
 """
 import subprocess, sys, time
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-SISSY_DIR = Path(r"C:\Users\hyper\Videos\sissymaker")
+SISSY_DIR = Path(r"C:\Users\hyper\Videos\SM_series")
 INTER = SISSY_DIR / "intermediates"
-SISSY_INT = INTER / "sissy_all_gop26.mp4"   # 5119s clean, includes Sissymaker 5-9
-WET_INT = INTER / "wet_gop26.mp4"
+SISSY_INT = INTER / "sissy_all_gop26.mp4"   # 5119s clean, includes SM_series 5-9
+WET_INT = INTER / "poolB_gop26.mp4"
 AUDIO = Path(r"C:\Users\hyper\Music\Ajja 2026 (Modern Psytrance of Today) @DimensionFestivalNZ.mp3")
-HYPO = Path(r"C:\Users\hyper\Videos\hypnoshit")
+bed = Path(r"C:\Users\hyper\Videos\audio_src")
 OUTDIR = SISSY_DIR / "liveset60_strobe"
 CLIP_DIR = OUTDIR
 CLIP_FRAMES = 26
 CLIP_DUR = CLIP_FRAMES / 60.0
 W, H, FPS = 1280, 720, 60
 
-FINAL = SISSY_DIR / "Ajja_Liveset3h_Sissymaker_WetDream_STROBE140_60fps_FADE_v2.mp4"
+FINAL = SISSY_DIR / "Ajja_Liveset3h_SM_series_WetDream_STROBE140_60fps_FADE_v2.mp4"
 VIDEO_ONLY = OUTDIR / "video_copy.mp4"
 MASK = SISSY_DIR / "mask_p26_fixed.mp4"
 
-# hypnoshit sequence: (filename pattern, seconds to use) filling ~10774s
+# audio_src sequence: (filename pattern, seconds to use) filling ~10774s
 HYPO_PLAN = [
     ("You Cant Stop Me", None),
     ("Milking Time", None),
     ("Ultimate-Cuckold-Experience", None),
     ("Drop for Teacher", None),
     ("BeatrixVale", None),
-    ("Submissive Sissy Slut", "fill"),  # trimmed to fill remainder
+    ("Submissive SM S", "fill"),  # trimmed to fill remainder
 ]
 
 def log(msg):
@@ -52,10 +52,10 @@ def probe(p):
     return float(r.stdout.strip())
 
 def find_hypo(pat):
-    for f in HYPO.iterdir():
+    for f in bed.iterdir():
         if pat.lower() in f.name.lower() and f.suffix.lower() in (".mp3", ".m4a", ".wav"):
             return f
-    raise SystemExit(f"hypnoshit track not found: {pat}")
+    raise SystemExit(f"audio_src track not found: {pat}")
 
 def make_mask():
     if MASK.exists() and MASK.stat().st_size > 1000:
@@ -154,7 +154,7 @@ def concat_clips(n_clips):
     log(f"concat size={VIDEO_ONLY.stat().st_size/1e6:.0f}MB")
 
 def build_hypo_track(target_dur):
-    """Concat hypnoshit tracks to ~target_dur seconds, trim the last."""
+    """Concat audio_src tracks to ~target_dur seconds, trim the last."""
     parts = []
     used = 0.0
     for pat, mode in HYPO_PLAN:
@@ -168,10 +168,10 @@ def build_hypo_track(target_dur):
             break
         parts.append((f, take, d))
         used += take
-        log(f"  hypo +{take:.1f}s {f.name[:60]} (src {d:.1f}s)")
+        log(f"  bed +{take:.1f}s {f.name[:60]} (src {d:.1f}s)")
         if used >= target_dur - 0.1:
             break
-    out = SISSY_DIR / "hypo_mix.m4a"
+    out = SISSY_DIR / "bed_mix.m4a"
     # build via concat demuxer of per-part trims (m4a/aac)
     tmpdir = SISSY_DIR / "hypo_parts"
     tmpdir.mkdir(exist_ok=True)
@@ -195,13 +195,13 @@ def build_hypo_track(target_dur):
          "-c", "copy", str(out)],
         capture_output=True, text=True,
     )
-    log(f"hypo_mix rc={r.returncode} dur={probe(out):.1f}s" if out.exists() else f"hypo_mix FAIL {r.stderr[-300:]}")
+    log(f"bed_mix rc={r.returncode} dur={probe(out):.1f}s" if out.exists() else f"bed_mix FAIL {r.stderr[-300:]}")
     return out
 
 def final_fade_mux(audio_dur, n_clips):
-    """One pass: fixed fade (loop-safe) + Ajja + hypnoshit mix."""
+    """One pass: fixed fade (loop-safe) + Ajja + audio_src mix."""
     make_mask()
-    hypo = build_hypo_track(audio_dur)
+    bed = build_hypo_track(audio_dur)
     if FINAL.exists():
         FINAL.unlink()
     fc = (
@@ -219,7 +219,7 @@ def final_fade_mux(audio_dur, n_clips):
          "-i", str(VIDEO_ONLY),
          "-stream_loop", "-1", "-i", str(MASK),
          "-i", str(AUDIO),
-         "-i", str(hypo),
+         "-i", str(bed),
          "-filter_complex", fc,
          "-map", "[v]", "-map", "[aout]",
          "-c:v", "libx264", "-preset", "ultrafast", "-crf", "23",
@@ -235,7 +235,7 @@ def final_fade_mux(audio_dur, n_clips):
     log(f"DONE {FINAL.name} {FINAL.stat().st_size/1e6:.1f}MB dur={probe(FINAL):.1f}s")
 
 def main():
-    log("=== rebuild v2: fixed fade + hypnoshit mix ===")
+    log("=== rebuild v2: fixed fade + audio_src mix ===")
     for p in (SISSY_INT, WET_INT, AUDIO):
         if not p.exists():
             sys.exit(f"missing {p}")
@@ -243,7 +243,7 @@ def main():
     wet_dur = probe(WET_INT)
     audio_dur = probe(AUDIO)
     n_clips = int(audio_dur / CLIP_DUR) + 1
-    log(f"sissy={sissy_dur:.1f} wet={wet_dur:.1f} audio={audio_dur:.1f} n_clips={n_clips}")
+    log(f"SM={sissy_dur:.1f} pool_B={wet_dur:.1f} audio={audio_dur:.1f} n_clips={n_clips}")
 
     cut_clips(n_clips, sissy_dur, wet_dur)
     concat_clips(n_clips)

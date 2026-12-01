@@ -2,8 +2,8 @@
 import hashlib, subprocess
 from pathlib import Path
 
-src = Path(r"C:\Users\hyper\Videos\sissymaker\intermediates\sissy_gop26.mp4")
-tmp = Path(r"C:\Users\hyper\Videos\sissymaker\sg.png")
+src = Path(r"C:\Users\hyper\Videos\SM_series\intermediates\sissy_gop26.mp4")
+tmp = Path(r"C:\Users\hyper\Videos\SM_series\sg.png")
 
 for t in (100, 800, 1500, 2200, 3000, 3100):
     hs = []

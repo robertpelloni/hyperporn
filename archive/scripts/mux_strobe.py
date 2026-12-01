@@ -2,9 +2,9 @@
 import subprocess
 from pathlib import Path
 
-video = Path(r"C:\Users\hyper\Videos\sissymaker\liveset60_strobe\video_copy.mp4")
+video = Path(r"C:\Users\hyper\Videos\SM_series\liveset60_strobe\video_copy.mp4")
 audio = Path(r"C:\Users\hyper\Music\Ajja 2026 (Modern Psytrance of Today) @DimensionFestivalNZ.mp3")
-final = Path(r"C:\Users\hyper\Videos\sissymaker\Ajja_Liveset3h_Sissymaker_WetDream_STROBE140_60fps.mp4")
+final = Path(r"C:\Users\hyper\Videos\SM_series\Ajja_Liveset3h_SM_series_WetDream_STROBE140_60fps.mp4")
 
 print("video", video.exists(), video.stat().st_size / 1e6, flush=True)
 if final.exists():

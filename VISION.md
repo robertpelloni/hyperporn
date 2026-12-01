@@ -1,7 +1,7 @@
 # VISION
 
-Hyperporn is a single-machine, frame-exact PMV construction
-system: studio sissymaker sources and AI-generated PMVs are cut
+HPN is a single-machine, frame-exact MV construction
+system: studio SM-series sources and AI-generated MVs are cut
 into 26-frame clips on a 140 BPM grid, alternated, fused with a
 triangular strobe mask, and married to continuous psytrance
 beds. The identity is the mask and the grid - everything else

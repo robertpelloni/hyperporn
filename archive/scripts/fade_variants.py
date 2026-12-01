@@ -3,24 +3,24 @@
 import subprocess, sys
 from pathlib import Path
 
-SISSY_DIR = Path(r"C:\Users\hyper\Videos\sissymaker")
+SISSY_DIR = Path(r"C:\Users\hyper\Videos\SM_series")
 
 # (source, period_frames, fade_in_frames, fade_out_frames, out_name)
 JOBS = [
     (
-        SISSY_DIR / "Ajja_Liveset3h_Sissymaker_WetDream_14BEATS_60fps.mp4",
+        SISSY_DIR / "Ajja_Liveset3h_SM_series_WetDream_14BEATS_60fps.mp4",
         360, 4, 6,  # 6.0s clips @60fps
-        "Ajja_Liveset3h_Sissymaker_WetDream_14BEATS_60fps_FADE.mp4",
+        "Ajja_Liveset3h_SM_series_WetDream_14BEATS_60fps_FADE.mp4",
     ),
     (
-        SISSY_DIR / "Ajja_Liveset3h_Sissymaker_WetDream_14bpm_60fps.mp4",
+        SISSY_DIR / "Ajja_Liveset3h_SM_series_WetDream_14bpm_60fps.mp4",
         257, 4, 6,  # 4.285s clips @60fps
-        "Ajja_Liveset3h_Sissymaker_WetDream_14bpm_60fps_FADE.mp4",
+        "Ajja_Liveset3h_SM_series_WetDream_14bpm_60fps_FADE.mp4",
     ),
     (
-        SISSY_DIR / "Ajja_Liveset3h_Sissymaker_WetDream_STROBE140_60fps.mp4",
+        SISSY_DIR / "Ajja_Liveset3h_SM_series_WetDream_STROBE140_60fps.mp4",
         26, 2, 4,  # 0.433s clips @60fps — shorter fade
-        "Ajja_Liveset3h_Sissymaker_WetDream_STROBE140_60fps_FADE.mp4",
+        "Ajja_Liveset3h_SM_series_WetDream_STROBE140_60fps_FADE.mp4",
     ),
 ]
 

@@ -8,7 +8,7 @@ Stages:
     python build_combined.py chunks     # slice the combined mp4 into 10-min chunks
     python build_combined.py all        # combined + chunks
 
-No hypnoshit. Video stream copied from the existing deliverable.
+No audio_src. Video stream copied from the existing deliverable.
 """
 import os, subprocess, sys, math
 

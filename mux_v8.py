@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Mux liveset60_v8/video_fade_v8.mp4 with the AutoDJ mix (autodj_mix.flac).
 Audio is padded/trimmed to exactly the video duration, AAC 192k/48k.
-Output: hyperporn_v8_autodj.mp4. Verifies frames/duration/streams."""
+Output: v8_autodj.mp4. Verifies frames/duration/streams."""
 import subprocess, sys, json
 from pathlib import Path
 
 WORK = Path(__file__).resolve().parent
 VIDEO = WORK / "liveset60_v8" / "video_fade_v8.mp4"
 AUDIO = WORK / "autodj_mix.flac"
-OUT = WORK / "hyperporn_v8_autodj.mp4"
+OUT = WORK / "v8_autodj.mp4"
 TARGET = 10774.40  # 646464 frames / 60 (v8 re-cut; old v3 master was 646461)
 
 def probe(p):

@@ -8,13 +8,13 @@ Tiers (see UPSCALE_1080.md):
 - PASS  source already >=1080p: lanczos scale/pad to 1920x1080, fps=60.
   No AI pass (AI on already-1080p+ only hallucinates; >1080p lanczos
   down to 1080 keeps real detail).
-- AI    source below 1080p (wet 960x540, csd2/scs/sm2/sm3/sm4 720p):
+- AI    source below 1080p (pool-B 960x540, csd2/scs/sm2/sm3/sm4 720p):
   Real-ESRGAN ncnn (realesr-animevideov3-x2, -j 1:1:1 -t 256, the
   settings verified stable in the Antigravity A/B) per frame in 10 s
   source segments, then scale to 1920x1080 + fps=60 in the same encode.
 
 Resumable everywhere: finished clips/segments (frame-verified) skip.
-Order: PASS first, then AI shortest-first (wet last, it is ~37 h alone).
+Order: PASS first, then AI shortest-first (pool-B last, it is ~37 h alone).
 Aborts if G: free space drops below 5 GB.
 """
 import json, shutil, subprocess, sys, time

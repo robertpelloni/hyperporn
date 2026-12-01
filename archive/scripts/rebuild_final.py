@@ -3,16 +3,16 @@ import sys
 import time
 from pathlib import Path
 
-SISSY = Path(r"C:\Users\hyper\Videos\sissymaker")
-VIDEO = SISSY / "liveset60_strobe" / "video_fade.mp4"
-HYPO = SISSY / "hypo_mix_v3.m4a"
-MUSIC_BED = SISSY / "alt_audio" / "music_bed.m4a"
+SM = Path(r"C:\Users\hyper\Videos\SM_series")
+VIDEO = SM / "liveset60_strobe" / "video_fade.mp4"
+bed = SM / "bed_mix_v3.m4a"
+MUSIC_BED = SM / "alt_audio" / "music_bed.m4a"
 AJJA = Path(r"C:\Users\hyper\Music\Ajja - 2026 - Dimension Festival NZ (live).mp3")
 
-OUT_NORM_FULL = SISSY / "ハイパーポルノ_full.mp4"
-OUT_ALT_FULL = SISSY / "ハイパーポルノ_altaudio_full.mp4"
-OUT_NORM_2GB = SISSY / "ハイパーポルノ_2GB.mp4"
-OUT_ALT_2GB = SISSY / "ハイパーポルノ_altaudio_2GB.mp4"
+OUT_NORM_FULL = SM / "ハイパーポルノ_full.mp4"
+OUT_ALT_FULL = SM / "ハイパーポルノ_altaudio_full.mp4"
+OUT_NORM_2GB = SM / "ハイパーポルノ_2GB.mp4"
+OUT_ALT_2GB = SM / "ハイパーポルノ_altaudio_2GB.mp4"
 
 RUN_TIME = 10774.336
 MUS_VOL = "0.70"
@@ -49,7 +49,7 @@ def mux_full(music_src, out):
         ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
          "-i", str(VIDEO),
          "-i", str(music_src),
-         "-i", str(HYPO),
+         "-i", str(bed),
          "-filter_complex", fc,
          "-map", "0:v", "-map", "[aout]",
          "-c:v", "copy",
@@ -93,7 +93,7 @@ def compress(src, out):
 
 
 def main():
-    for p in (VIDEO, HYPO, MUSIC_BED, AJJA):
+    for p in (VIDEO, bed, MUSIC_BED, AJJA):
         if not p.exists():
             sys.exit(f"missing {p}")
 

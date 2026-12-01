@@ -2,7 +2,7 @@ import re
 import subprocess
 from pathlib import Path
 
-h = Path(r"C:\Users\hyper\Videos\hypnoshit")
+h = Path(r"C:\Users\hyper\Videos\audio_src")
 for p in sorted(h.iterdir()):
     if p.suffix.lower() not in (".mp3", ".m4a", ".wav", ".flac"):
         continue

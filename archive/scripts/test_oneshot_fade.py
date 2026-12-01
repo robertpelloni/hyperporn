@@ -3,8 +3,8 @@
 import subprocess
 from pathlib import Path
 
-src = Path(r"C:\Users\hyper\Videos\sissymaker\intermediates\wet_gop26.mp4")
-work = Path(r"C:\Users\hyper\Videos\sissymaker")
+src = Path(r"C:\Users\hyper\Videos\SM_series\intermediates\poolB_gop26.mp4")
+work = Path(r"C:\Users\hyper\Videos\SM_series")
 expr = (
     "lutyuv=y='val*if(lt(mod(n\\,60)\\,4)\\,mod(n\\,60)/4\\,"
     "if(gt(mod(n\\,60)\\,52)\\,(60-mod(n\\,60))/8\\,1))'"

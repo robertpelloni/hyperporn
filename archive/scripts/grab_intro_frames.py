@@ -1,26 +1,26 @@
 import subprocess
 from pathlib import Path
 
-SISSY = Path(r"C:\Users\hyper\Videos\sissymaker")
-OUT = SISSY / "framecheck" / "intro"
+SM = Path(r"C:\Users\hyper\Videos\SM_series")
+OUT = SM / "framecheck" / "intro"
 OUT.mkdir(parents=True, exist_ok=True)
 
 SOURCES = [
-    "Black Owned Slut Trainer Emperor Hypnos (1).mp4",
-    "Cum Slut Destiny 2 EmperorHypnos (1).mp4",
-    "Emperor Hypnos   Sissymaker 6 (1).mp4",
+    "Black Owned S Trainer EH_studio (1).mp4",
+    "X S Destiny 2 EH_studio (1).mp4",
+    "EH_studio   SM_series 6 (1).mp4",
     "fbj2233 - SMX.mp4",
-    "IntenseObsessions - EmperorHypnos Sissy maker 1- HD upscale and clean sound.mp4",
-    "Music Video - Emperorhypnos - Sissy Cocksucking Submission (1).mp4",
-    "Music Video - Emperorhypnos - Sissymaker Ii (1).mp4",
-    "Music Video - Emperorhypnos - Sissymaker Iii (1).mp4",
+    "IntenseObsessions - EH_studio SM_series 1- HD upscale and clean sound.mp4",
+    "Music Video - EH_studio - SM Cocksucking Submission (1).mp4",
+    "Music Video - EH_studio - SM_series Ii (1).mp4",
+    "Music Video - EH_studio - SM_series Iii (1).mp4",
     "PMVArchive - SM9 CAP.mp4",
     "PMVArchive - Ssm7 Caption HQ.mp4",
     "PMVArchive - SSM8 CANDY.mp4",
     "PMVArchive - SSMK5 - part I.mp4",
     "PMVArchive - SSMK5 - part II.mp4",
-    "Sissy Cum Dumpster Submission by EmperorHypnos (1).mp4",
-    "Sissy Maker IV by Emperor Hypnos (1).mp4",
+    "SM X Dumpster Submission by EH_studio (1).mp4",
+    "SM_series IV by EH_studio (1).mp4",
 ]
 
 def grab(video, t, tag):
@@ -28,7 +28,7 @@ def grab(video, t, tag):
     safe = "".join(c if c.isalnum() or c in "-_" else "_" for c in video.stem)[:36]
     out = OUT / f"{safe}__{tag}.png"
     cmd = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
-           "-ss", f"{t:.2f}", "-i", str(SISSY / video.name),
+           "-ss", f"{t:.2f}", "-i", str(SM / video.name),
            "-frames:v", "1", "-vf", "scale=800:-1", str(out)]
     r = subprocess.run(cmd, capture_output=True, timeout=90)
     return out if r.returncode == 0 and out.exists() else None

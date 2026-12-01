@@ -24,7 +24,7 @@ harvest later from the same marker).
 ## Gemini - "multi-week Pascal GPU torture chamber"
 | # | Fix | Status |
 |---|---|---|
-| 1 | Stop 4x supersampling full sources; 2x on scene-safe segments | GATE RECORDED - max queue continues per user directive + AB_TEST caveat; segment-only processing already the design (10 s scene-safe segments; PMV internal cuts are within segments, interpolation is per-segment so flow never crosses segment joins, though it can cross cuts *inside* a segment - noted) |
+| 1 | Stop 4x supersampling full sources; 2x on scene-safe segments | GATE RECORDED - max queue continues per user directive + AB_TEST caveat; segment-only processing already the design (10 s scene-safe segments; MV internal cuts are within segments, interpolation is per-segment so flow never crosses segment joins, though it can cross cuts *inside* a segment - noted) |
 | 2 | **140 BPM phase drift**: 26f = 138.46 BPM; use Bresenham [26,26,25,...] | **VERIFIED REAL, WORSE**: measured beds are NOT 140 - Ajja ~146-147 BPM, AutoDJ ~138-143 varying (`bpm` autocorrelation estimates, 3 windows each, 2026-11-26). The 26f grid was never kick-locked to either bed. Bresenham helps only against a bed warped/measured to a fixed tempo. Proper fix = per-section tempo measurement + frame-accumulator boundaries on the NEXT episode build; finished episodes would need a rebuild to change (user decision, TODO). |
 | 3 | Pre-bake atoms, assemble by concat copy | ALREADY the episode design (26f atoms -> chunk concat -> fade); finals are not re-rendered per mix |
 | 4 | Kill index.lock squatter in 60 s | NOT DONE by policy - no killing unknown processes; see ChatGPT #8 |

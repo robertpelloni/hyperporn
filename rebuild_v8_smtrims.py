@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
 """v8: stronger SM intro/outro removal.
 
-Extra cuts (seconds, relative to intermediates/sissy_parts4/p_*.mp4) were set by
+Extra cuts (seconds, relative to intermediates/poolA_parts4/p_*.mp4) were set by
 1s-resolution head/tail contact-sheet inspection (framecheck/trimcheck/):
 branding/title cards and credit tails that survived the v4 luma detectors.
-Wet-dream B-roll is untouched. Cuts are rounded outward to the 26-frame GOP
+pool-B-dream B-roll is untouched. Cuts are rounded outward to the 26-frame GOP
 grid and applied by stream copy (no re-encode, no quality loss), then the
-parts are re-concatenated into intermediates/sissy_all_gop26_v2.mp4.
+parts are re-concatenated into intermediates/poolA_gop26_v2.mp4.
 """
 import subprocess, sys, math, json
 from pathlib import Path
 
 WORK = Path(__file__).resolve().parent
-PARTS4 = WORK / "intermediates" / "sissy_parts4"
-PARTS5 = WORK / "intermediates" / "sissy_parts5"
-OUT = WORK / "intermediates" / "sissy_all_gop26_v2.mp4"
+PARTS4 = WORK / "intermediates" / "poolA_parts4"
+PARTS5 = WORK / "intermediates" / "poolA_parts5"
+OUT = WORK / "intermediates" / "poolA_gop26_v2.mp4"
 NAMES = ["bost","csd2","sm6","smx","sm1","scs","sm2","sm3","sm9","sm7","sm8","sm5p1","sm5p2","scds","sm4"]
 # name: (extra_head_s, extra_tail_s) beyond the v4 trims already in parts4
 EXTRA = {
@@ -74,7 +74,7 @@ def main():
         print(f"concat FAIL {r.stderr[-300:]}", flush=True); return 1
     total_keep = sum(x["keep_frames"] for x in report)
     got = probe_frames(OUT)
-    print(f"sissy_all_gop26_v2 frames={got} expected={total_keep} dur={got/FPS:.2f}s", flush=True)
+    print(f"poolA_gop26_v2 frames={got} expected={total_keep} dur={got/FPS:.2f}s", flush=True)
     (WORK / "sm_trim_report_v8.json").write_text(json.dumps(report, indent=2))
     if got != total_keep:
         print("FRAME MISMATCH", flush=True); return 1

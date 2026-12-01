@@ -1,13 +1,13 @@
 import subprocess, os
 from pathlib import Path
 
-SISSY = Path(r"C:\Users\hyper\Videos\sissymaker")
-OUT = SISSY / "framecheck" / "credits"
+SM = Path(r"C:\Users\hyper\Videos\SM_series")
+OUT = SM / "framecheck" / "credits"
 OUT.mkdir(parents=True, exist_ok=True)
 
 # source videos only (skip Ajja outputs, masks)
 sources = []
-for f in sorted(SISSY.glob("*.mp4")):
+for f in sorted(SM.glob("*.mp4")):
     if f.name.startswith(("Ajja_", "mask_", "fade_")):
         continue
     if f.stat().st_size < 10_000_000:
