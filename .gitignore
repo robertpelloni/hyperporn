@@ -72,3 +72,7 @@ tools/
 _up1080/
 
 _max1080/
+
+# SQLite transient sidecars (never commit)
+*.db-shm
+*.db-wal
