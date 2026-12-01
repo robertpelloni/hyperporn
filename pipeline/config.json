@@ -24,6 +24,10 @@
     "cq": 18
   },
 
+  "purge_atoms_after_build": true,
+
+  "min_free_gb": 25,
+
   "paths": {
     "retimed": "pipeline/out/retimed",
     "manifest": "pipeline/out/manifest",
