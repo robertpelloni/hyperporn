@@ -62,3 +62,27 @@ def test_max_library_specs():
         assert (v["width"], v["height"]) == (1920, 1080), p.name
         num, _, den = v["avg_frame_rate"].partition("/")
         assert abs(float(num) / float(den) - 60) < 0.6, p.name
+
+def test_weave_plan_totals():
+    """Lock the s05 weave plan: alternating A/B atom sequence totals.
+
+    Pure data (manifest + beatgrid), no encodes. These numbers are the
+    contract between s04 cutting and s05 assembly - if config bpm/speeds
+    or source pools change intentionally, update them here too."""
+    import json
+    tot = {}
+    for speed in (1.0, 1.15, 1.25):
+        tag = f"{speed:g}x"
+        grid = json.loads((WORK / "pipeline" / "out" / "beatgrid" /
+                           f"{tag}_bpm140.json").read_text())["clips"]
+        man = json.loads((WORK / "pipeline" / "out" / "manifest" /
+                          f"{tag}.json").read_text())
+        a = sorted(s for s, r in man.items() if r["pool"] == "a")
+        b = sorted(s for s, r in man.items() if r["pool"] == "b")
+        assert a and b, tag
+        # every manifest stem must have grid positions
+        for s in a + b:
+            assert grid.get(s), f"{tag}/{s} missing from beatgrid"
+        tot[tag] = sum(len(grid[s]) for s in a + b)
+    # 1x / 1.15x / 1.25x at BPM 140 with 18 clip pools (11a + 7b)
+    assert tot == {"1x": 7061, "1.15x": 6140, "1.25x": 5650}, tot
