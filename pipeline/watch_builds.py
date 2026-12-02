@@ -1,9 +1,10 @@
 """watch_builds - wait for the run_all chain to exit, then auto-run build_qc.
 
-The running chain (PID 79704) predates the build_qc stage, so a plain
-rerun of run_all.py after exit is the completion step: fingerprints
-skip every done stage and only build_qc executes. This watcher makes
-that automatic (BelowNormal), so the whole build is unattended.
+When a chain instance predates the build_qc stage (or a stage was
+running when code changed), a plain rerun of run_all.py after exit is
+the completion pass: fingerprints skip every done stage and only the
+missing ones execute. This watcher makes that automatic (BelowNormal),
+so the whole build is unattended.
 
 Run: python pipeline/watch_builds.py [chain_pid]
 Logs to: pipeline/watch_builds.log
@@ -35,7 +36,7 @@ def alive(pid):
 
 
 def main():
-    pid = int(sys.argv[1]) if len(sys.argv) > 1 else 79704
+    pid = int(sys.argv[1]) if len(sys.argv) > 1 else 84072
     w(f"watching chain PID {pid} (poll {POLL_S}s)")
     while alive(pid):
         time.sleep(POLL_S)
