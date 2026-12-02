@@ -1,3 +1,37 @@
+# HANDOFF - 2026-12-02 - GREEN BUILD BUG FIXED, re-cut running (v1.3.3)
+
+## State at handoff
+- CRITICAL bug found via contact sheets (thanks user): s04's fast-path
+  mask multiply blended in yuv420p -> chroma halved -> all three
+  builds green. ROOT CAUSE + fix in CHANGELOG v1.3.3 and MEMORY.md
+  ("THE blend COLOR TRAP"). Fix: format=gbrp both blend arms
+  (s04_atoms.MASK_FC), locked by test_mask_multiply_color (7/7 pass).
+- Green builds preserved at M:\hyperporn_green_builds_backup_20261202\
+  (1x 13.0GB, 1.15x 9.9GB, 1.25x 9.3GB). Safe to delete once user
+  confirms replacements are good.
+- RE-CUT chain RUNNING (PID 84072, BelowNormal, runall3.log): atoms
+  stage re-cutting 18,851 atoms with gbrp filtergraph, then assemble
+  + build_qc. Fresh atoms VERIFIED color-clean (min/max 0.52-0.80 vs
+  bug's 0.03). ETA ~5h (v1.3.2 perf speedup still applies).
+- state.json: atoms/assemble/build_qc entries invalidated deliberately
+  (retiming/manifest/beatgrid preserved). build_qc runs via chain.
+
+## Next actions (in order)
+1. When chain exits: rerun `python pipeline/run_all.py` once if
+   build_qc didn't run (watch_builds pattern), inspect BUILD_QC.md.
+2. Regenerate contact sheets (pipeline/qc/contact_sheets.py) and
+   EYEBALL them for color before declaring done - the whole point.
+3. Sanity-check one solid-color region visually; then user picks
+   keeper speed (1x/1.15x/1.25x) -> AB_TEST.md.
+4. After user confirms: delete M:\hyperporn_green_builds_backup_20261202.
+
+## Standing lessons (do not re-learn)
+- blend multiply needs format=gbrp on BOTH arms (see MEMORY.md).
+- Luminance QC is chroma-blind: always visual-check extraction frames.
+- Input-seek + 2x2 mask blend = 1500x atom speedup (v1.3.2).
+
+---
+
 # HANDOFF - 2026-12-01 - Speed/BPM pipeline nearly done (v1.3.2)
 
 ## State at handoff

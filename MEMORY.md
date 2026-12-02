@@ -31,6 +31,20 @@
   `blend=all_mode=multiply` at full res (0.6s, identical math).
   22x speedup; masks cache per (length, position) in
   pipeline/out/atoms/_masks/.
+- THE blend COLOR TRAP (v1.3.3 green-build incident): blend's
+  format negotiation picks yuv420p EVEN when arms are format=rgb24
+  (packed rgb24 is not a blend format) and multiplies the
+  offset-encoded chroma planes by the mask's neutral 128 -> chroma
+  halves around zero -> everything green (solid red measured
+  (0,42,0)). ALWAYS force `format=gbrp` on BOTH arms of a
+  blend multiply (see s04_atoms.MASK_FC, build_v8_full.py). Locked
+  by tests/test_pipeline.py::test_mask_multiply_color (solid
+  red/white through the real filtergraph).
+- QC blindness lesson: luminance metrics (dip ratio, fold ratio,
+  VMAF gray) CANNOT see chroma bugs - the green builds passed dip
+  QC at 0.20-0.27. Always eyeball extracted frames (contact
+  sheets) AND run solid-color filtergraph tests after any
+  filter change.
 - Git: media is ignored; commits go through a temporary
   index while an external process holds `.git/index.lock`
   (do not kill it; `git reset --mixed HEAD` resyncs later).
