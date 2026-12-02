@@ -1,5 +1,29 @@
 # CHANGELOG
 
+## 2026-12-02 - CRITICAL: green-build color bug (v1.3.3)
+
+- Root cause: s04's fast-path mask multiply blended in yuv420p (blend's
+  format negotiation silently ignores rgb24 arms - packed rgb24 is not
+  a blend format), multiplying the offset-encoded chroma planes by the
+  mask's neutral 128 -> chroma halved around zero -> solid red measured
+  (0,42,0), white (0,122,0). Exactly the failure PIPELINE.md warns
+  about ("multiply in RGB (format=gbrp), never YUV"); the v8 builders
+  obey it, the new fast path regressed.
+- Caught by contact-sheet visual review (user); luminance-only dip QC
+  could never see it - dip ratio was healthy at 0.20-0.27 on green
+  builds. Lesson: brightness metrics are chroma-blind; always eyeball
+  extraction frames, and lock filtergraph color with solid-color tests.
+- Fix: MASK_FC now forces format=gbrp on both blend arms (matrix-tested:
+  red->(50,0,0), white->(51,51,51) = mathematically exact multiply).
+  tests/test_pipeline.py::test_mask_multiply_color runs solid red/white
+  through the real MASK_FC so this can never recur silently.
+- Re-cut required: chroma destroyed in all blend-path atoms (not
+  repairable - red and white collapse onto the green axis). Green builds
+  moved nondestructively to M:\hyperporn_green_builds_backup_20261202\.
+  State entries for atoms/assemble/build_qc invalidated; re-cut ~5h.
+- Retimed sources verified clean (bug was s04-only); old episode
+  builders (build_episodes/v8_full/v9_extend) verified safe (gbrp).
+
 ## 2026-12-01 - Atom-cutting performance fix (v1.3.2)
 
 - s04_atoms.py: killed the O(n^2) seek bug (output-seek re-decoded each
