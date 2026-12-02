@@ -1,5 +1,11 @@
 # TODO
 
+- RUNNING (BelowNormal, PID 79704): pipeline/run_all.py three-speed build chain
+  (retiming -> manifest -> beatgrid -> atoms -> assemble). Fingerprint-skip is
+  active; atom cutting is ~3,900/h after the v1.3.2 perf fix (was ~2/h).
+  Expected: builds/1x_bpm140, builds/1.15x_bpm140, builds/1.25x_bpm140.
+  After completion: compare the three builds (shots.py + qc/bed_check.py), pick
+  the keeper, run python -m pytest tests/ -q, then document the pick in AB_TEST.md.
 - RUNNING (BelowNormal): _max1080 queue - continue: python upscale_max.py (resumable).
   Remaining after wct: ~42 clips; long tail drip1/ext05/ext06/pool-B. Do NOT move _sm/_ai sources mid-run.
 - Awaiting user: logo/intro timestamps spotted in episodes (targeted trim + episode rebuild);
@@ -15,7 +21,8 @@
   them in memory mid-run; rerun tests after). _sm/ytdl-archive.txt and
   G:\hyperporn\catalog.db keep origin IDs by design (dedupe/audit).
 
-- Speed/BPM pipeline (pipeline/): s01 retiming bake RUNNING in background
-  (PID 48800, BelowNormal). Then s02 manifest -> s03 beatgrid -> s04 atoms
-  -> s05 assemble. BPM + speeds are config knobs (config.json); compare
-  builds/1x_bpm140 vs 1.15x_bpm140 vs 1.25x_bpm140 and pick.
+- Speed/BPM pipeline (pipeline/): DONE pending build inspection - run_all.py
+  chain driving s01-s05 for 1x/1.15x/1.25x at BPM 140 (v1.3.2 perf fix:
+  input-seek + tiny-mask blend). BPM + speeds + dip are config knobs
+  (config.json); compare builds/1x_bpm140 vs 1.15x_bpm140 vs 1.25x_bpm140 and pick.
+  Future knobs: scene-snap A/B (s05_snap_ab.py, only after user reviews builds).

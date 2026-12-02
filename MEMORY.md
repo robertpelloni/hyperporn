@@ -19,6 +19,18 @@
 - Verification culture: ffprobe frame counts, fold ratios,
   aHash sequence matching, VMAF. `tests/test_pipeline.py`
   locks these facts; run it after any move/rebuild.
+- ffmpeg seek semantics (learned the hard way, v1.3.2): output
+  seek (`-i f -ss t`) decodes from frame 0 every call - fine for
+  one-offs, O(n^2) for per-atom cutting (~2 atoms/h at scale).
+  Input seek (`-ss t -i f`) is ~33x faster and exact enough on
+  our self-authored retimed clips; always frame-count verify and
+  keep an output-seek fallback for raw 4K sources (ext12 drift).
+- Spatially-uniform per-frame filters (dips, strobes): do NOT
+  evaluate `geq` at full res (13.3s/26f). Generate the multiplier
+  as a tiny 2x2 `geq` mask video, then compiled
+  `blend=all_mode=multiply` at full res (0.6s, identical math).
+  22x speedup; masks cache per (length, position) in
+  pipeline/out/atoms/_masks/.
 - Git: media is ignored; commits go through a temporary
   index while an external process holds `.git/index.lock`
   (do not kill it; `git reset --mixed HEAD` resyncs later).
