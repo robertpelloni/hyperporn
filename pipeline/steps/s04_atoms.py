@@ -94,6 +94,25 @@ def main():
             continue
         grid = json.loads(grid_f.read_text(encoding="utf-8"))["clips"]
         out_dir = atm_root / lib.grid_tag(cfg, tag)
+        # Post-build guard: s05 purges atoms after a verified build
+        # (purge_atoms_after_build), so a later re-run of this stage must
+        # NOT re-cut atoms the build already embeds - check the build
+        # against the current plan first. Comparison is order-independent:
+        # build.atoms.json is in weave order (A/B interleave), the grid
+        # plan here is stem order; what matters is the same segment set.
+        # If the grid changed, the stale build fails the check and atoms
+        # get cut again.
+        plan = [tuple([s, i, a[0], a[1]]) for s, atoms in sorted(grid.items())
+                for i, a in enumerate(atoms)]
+        total = sum(e - st for _, _, st, e in plan)
+        bld_dir = lib.WORK / cfg["paths"]["builds"] / lib.grid_tag(cfg, tag)
+        bld, plan_f = bld_dir / "build.mp4", bld_dir / "build.atoms.json"
+        if plan_f.exists() and bld.exists():
+            saved = [tuple(x) for x in
+                     json.loads(plan_f.read_text(encoding="utf-8"))]
+            if sorted(saved) == sorted(plan) and lib.verify(bld, total):
+                lib.log(f"{tag}: build already verified ({total}f) - atoms consumed, skip cutting")
+                continue
         for stem, atoms in grid.items():
             src = ret_root / tag / f"{stem}.mp4"
             if not src.exists():

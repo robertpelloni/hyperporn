@@ -53,20 +53,28 @@ def atom_frames(p, start, n):
 
 
 def dip_ratio(p, seq, rng):
-    """mean(center dip frames) / mean(edge frames), averaged over atoms."""
+    """Shift-robust dip depth: min/median luminance per atom window.
+
+    Earlier revision measured center-vs-edge at assumed frame offsets;
+    timestamp seeks at atom granularity land 1-2 frames off in concat'd
+    builds (verified: direct atom reads gave 0.176-0.219 where build-level
+    sampling claimed 0.44), so an offset silently measured the ramp
+    instead of the trough. min/median is invariant to small shifts: the
+    triangular floor (0.188) is always the window minimum regardless of
+    where the window lands. Averaged over atoms, content cancels.
+    """
     ratios = []
     cand = [a for a in seq if (a[3] - a[2]) >= 25]  # [stem, idx, start, end]
     for _, _, start, end in rng.sample(cand, min(SAMPLE_ATOMS, len(cand))):
         n = end - start
-        fr = atom_frames(p, start, n)
-        if len(fr) < n:
+        # wide window (atom + 6 frames margin) so a seek offset cannot
+        # push the trough out of view
+        fr = atom_frames(p, max(0, start - 6), n + 12)
+        if len(fr) < 10 or min(fr) <= 0:
             continue
-        mid = n // 2
-        center = fr[mid - 1:mid + 2]
-        edges = fr[:2] + fr[-2:]
-        if min(edges) <= 0:
-            continue
-        ratios.append((sum(center) / len(center)) / (sum(edges) / len(edges)))
+        srt = sorted(fr)
+        med = srt[len(srt) // 2]
+        ratios.append(min(fr) / med)
     return sum(ratios) / len(ratios) if ratios else -1
 
 
@@ -94,7 +102,8 @@ def main():
         spec_ok = (v["width"], v["height"]) == (1920, 1080)
         rng = random.Random(140)  # fixed seed: comparable across runs
         ratio = dip_ratio(dst, seq, rng)
-        # ratio ~0.19-0.35 = dip locked; ~1.0 = missing/drifted mask
+        # ratio ~0.15-0.35 = dip locked (floor 0.188 + content bleed);
+        # ~0.7-1.0 = missing/drifted mask
         dip_ok = 0.10 <= ratio <= 0.55
         verdict = "OK" if (frames_ok and spec_ok and dip_ok) else "CHECK"
         ok_all = ok_all and verdict == "OK"
@@ -104,11 +113,12 @@ def main():
             f"| {ratio:.2f} | {verdict} |")
         rows.append((name, ratio, size))
         print(lines[-1])
-    lines += ["", "Dip ratio = center/edge luminance per atom, sampled "
-                   f"{SAMPLE_ATOMS}x/build; healthy ~0.19-0.35 (mask floor 0.188",
+    lines += ["", "Dip ratio = min/median luminance over a per-atom window "
+                   f"(sampled {SAMPLE_ATOMS}x/build, "
+                   "shift-robust); healthy ~0.15-0.35 (mask floor 0.188",
               "plus content bleed), ~1.0 = mask missing. Frame counts must match",
               "the weave plan exactly. Keeper choice is aesthetic: compare speeds",
-              "visually (shots.py contact extraction) once all rows are OK."]
+              "visually (contact sheets in pipeline/qc/) once all rows are OK."]
     out = lib.WORK / "pipeline" / "qc" / "BUILD_QC.md"
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("WROTE", out)

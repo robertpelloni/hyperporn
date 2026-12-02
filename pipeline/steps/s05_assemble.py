@@ -9,12 +9,17 @@ differ for an alternating cadence).
 The one-period triangular dip mask was already baked into each atom by
 s04 (per-atom, so there is no mask video to drift out of sync). This
 step only concatenates - video is stream-copied from verified atoms.
-Audio: the retimed source audio of the FIRST atom's clip is muxed at
-192k (builds are visual beats; full bed mixing stays in the episode
-scripts).
 
 Output: pipeline/out/builds/<speed>x_bpm<bpm>/build.mp4
 Atom lists (for audit): .../build.atoms.json
+
+Audio: NONE - builds are deliberately video-only. They exist to compare
+tempo feel across speeds (visual strobe + motion); a music bed must be
+mixed against the finished cut in the episode scripts, and the autodj
+bed itself still needs the remix recorded in pipeline/qc/BED_ANALYSIS.md
+(12 tempo sections, 137-143.5 BPM). Muxing source-clip audio here would
+mislead: the weave jumps clips every ~26 frames, so no source audio
+matches the visual. Do not "fix" this by muxing clip audio.
 
 Resumable: existing verified build is skipped.
 
@@ -73,13 +78,31 @@ def main():
         seq = weave(grid, stems_a, stems_b)
         out_dir = bld_root / lib.grid_tag(cfg, tag)
         out_dir.mkdir(parents=True, exist_ok=True)
-        (out_dir / "build.atoms.json").write_text(
-            json.dumps(seq, indent=1), encoding="utf-8")
         total = sum(e - s for _, _, s, e in seq)
         dst = out_dir / "build.mp4"
-        if lib.verify(dst, total):
+        plan_f = out_dir / "build.atoms.json"
+        # Strict skip: compare the saved plan BEFORE overwriting it (the
+        # old order wrote first and could bless a stale build whose frame
+        # count happened to match a regridded plan). Skip only if the
+        # weave is byte-identical AND the build verifies.
+        saved = (json.loads(plan_f.read_text(encoding="utf-8"))
+                 if plan_f.exists() else None)
+        if saved == seq and lib.verify(dst, total):
             lib.log(f"{tag}: build.mp4 exists ({total}f), skip")
+            if cfg.get("purge_atoms_after_build"):
+                # symmetric with the post-assembly purge: a verified build
+                # makes atoms disposable intermediates - this also reclaims
+                # atoms re-cut by a stage rerun after the build existed
+                n = 0
+                for stem, idx, _, _ in seq:
+                    p = atm_root / lib.grid_tag(cfg, tag) / stem / f"a{idx:05d}.mp4"
+                    if p.exists():
+                        p.unlink()
+                        n += 1
+                if n:
+                    lib.log(f"{tag}: purged {n} stale atoms (build verified)")
             continue
+        plan_f.write_text(json.dumps(seq, indent=1), encoding="utf-8")
         # concat list references per-atom files cut by s04
         listf = out_dir / "concat.txt"
         with listf.open("w", encoding="utf-8") as f:
