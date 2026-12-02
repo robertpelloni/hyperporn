@@ -1,3 +1,40 @@
+# HANDOFF - 2026-12-01 - Speed/BPM pipeline nearly done (v1.3.2)
+
+## State at handoff
+- `pipeline/run_all.py` chain (PID 79704, BelowNormal) driving
+  retiming -> manifest -> beatgrid -> atoms -> assemble -> build_qc for
+  1x/1.15x/1.25x at BPM 140. Atom progress at last check:
+  1x 7061/7061 DONE, 1.15x ~5150/6140, 1.25x 19/5650 (starts after
+  1.15x). ~2h to builds. Outputs land in pipeline/out/builds/
+  {1x,1.15x,1.25x}_bpm140/build.mp4.
+- When the chain exits: rerun `python pipeline/run_all.py` ONCE - the
+  running instance predates the build_qc stage; fingerprints skip done
+  stages so only build_qc executes. Then `python pipeline/qc/build_qc.py`
+  output (BUILD_QC.md) is the comparison table. Pick keeper visually.
+- _max1080 queue RUNNING separately (upscale_max.py, PID 38312,
+  18/53 at handoff; sm4 seg 5/18). Resumable; do NOT move _sm/_ai
+  sources while it runs.
+
+## Key lesson (v1.3.2 perf fix)
+- Atom cutting was ~2 atoms/h (would have taken months). Two causes:
+  (1) output-seek re-decoded each clip from frame 0 per atom (O(n^2));
+  now input-seek + frame-verify + output-seek fallback. (2) full-res
+  geq dip cost 13.3s/atom; now cached 2x2 mask + compiled blend
+  (0.6s). Net ~3,900 atoms/h (~1500x). Facts recorded in MEMORY.md.
+- s05 weave plan regression-locked in tests/test_pipeline.py:
+  1x=7061, 1.15x=6140, 1.25x=5650 atoms (18 clips: 11 pool A + 7 pool B).
+
+## Next actions (in order)
+1. After chain exit: rerun run_all.py (runs build_qc only) -> inspect
+   BUILD_QC.md (all rows must be OK: frames == plan, dip ratio 0.10-0.55).
+2. Visual keeper pick between the three speed builds (shots.py or
+   spot-view); record in AB_TEST.md. Then optionally purge atom files
+   (purge_atoms_after_build=true already frees them per successful build).
+3. User-gated: logo/intro trim spots, strobe-free variants, scene-snap
+   A/B (s05_snap_ab.py) - only after user reviews builds.
+
+---
+
 # HANDOFF - 2026-11-23 late - Ultramix episodes done, ESRGAN tier running (v1.2.0+)
 
 Ultramix (1080p60, frame-verified): ultramix_ep1_1080p60.mp4 (G:, 512,408f, 8,540s),
