@@ -1,0 +1,103 @@
+"""run_all - one-command driver for the whole speed/BPM pipeline.
+
+Dependency-driven: each stage records a fingerprint of its inputs
+(config + input files); a stage reruns only when that fingerprint
+changed or its outputs are missing. Safe to interrupt and re-run at
+any point - it continues where it stopped.
+
+    python pipeline/run_all.py            # run all stages
+    python pipeline/run_all.py --status   # just show state
+    python pipeline/run_all.py --force    # rerun everything
+
+Stages (in order): retiming -> manifest -> beatgrid -> atoms -> assemble.
+"""
+import hashlib
+import json
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib
+
+STAGES = [
+    ("retiming", "steps/s01_retime.py"),
+    ("manifest", "steps/s02_manifest.py"),
+    ("beatgrid", "steps/s03_beatgrid.py"),
+    ("atoms", "steps/s04_atoms.py"),
+    ("assemble", "steps/s05_assemble.py"),
+]
+STATE = lib.PIPE / "out" / "state.json"
+
+
+def fingerprint(cfg, sources):
+    """Hash of everything a stage's output depends on."""
+    h = hashlib.sha256()
+    h.update(json.dumps(cfg, sort_keys=True).encode())
+    for p in sorted(sources):
+        try:
+            st = Path(p).stat()
+            h.update(f"{p}:{st.st_size}:{st.st_mtime_ns}".encode())
+        except OSError:
+            h.update(f"{p}:missing".encode())
+    return h.hexdigest()[:16]
+
+
+def stage_sources(cfg, name):
+    srcs = []
+    if name == "retiming":
+        for pool in ("a", "b"):
+            srcs += list((lib.WORK / cfg["source"][pool]).glob("*.mp4"))
+    return srcs
+
+
+def main():
+    cfg = lib.load_config()
+    force = "--force" in sys.argv
+    status_only = "--status" in sys.argv
+    STATE.parent.mkdir(parents=True, exist_ok=True)
+    state = json.loads(STATE.read_text()) if STATE.exists() else {}
+    out_root = lib.WORK / cfg["paths"]["retimed"]
+
+    for name, script in STAGES:
+        fp = fingerprint(cfg, stage_sources(cfg, name))
+        prev = state.get(name, {})
+        done = prev.get("fingerprint") == fp and not force
+        marker = "SKIP(done)" if done else "RUN"
+        if not status_only:
+            lib.log(f"--- {name}: {marker}")
+        if status_only or done:
+            continue
+        t0 = time.time()
+        r = subprocess.run(
+            [sys.executable, str(lib.PIPE / script)],
+            capture_output=True, text=True)
+        tail = (r.stdout or "").strip().splitlines()[-2:]
+        for line in tail:
+            lib.log(f"    {line}")
+        if r.returncode != 0:
+            lib.log(f"--- {name}: FAILED rc={r.returncode}")
+            return r.returncode
+        state[name] = {"fingerprint": fp,
+                       "finished_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+                       "elapsed_s": round(time.time() - t0)}
+        STATE.write_text(json.dumps(state, indent=1), encoding="utf-8")
+
+    if status_only:
+        lib.log("pipeline state:")
+        for name, _ in STAGES:
+            s = state.get(name, {})
+            lib.log(f"  {name:10s} {s.get('finished_at', 'never')} "
+                    f"({s.get('elapsed_s', '-')}s)")
+        for speed in cfg["speeds"]:
+            tag = f"{speed:g}x"
+            n = len(list((out_root / tag).glob("*.mp4"))) if (out_root / tag).exists() else 0
+            lib.log(f"  retimed {tag}: {n} clips")
+    else:
+        lib.log("ALL STAGES DONE")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

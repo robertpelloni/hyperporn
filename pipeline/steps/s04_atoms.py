@@ -22,21 +22,56 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import lib
 
 
-def cut_atom(src, dst, start, end, fps, enc, dip):
+def get_mask(length, dip, mdir):
+    """Cached tiny (2x2) triangular dip mask for an atom length.
+
+    The dip is spatially uniform, so the mask is generated at 2x2 and
+    scaled by the blender - 22x faster than evaluating geq at full res
+    (bench 2026-12-01: 0.6s vs 13.3s per atom)."""
+    p = mdir / f"m{length}_{dip['position']}.mp4"
+    if p.exists():
+        return p
+    m = lib.dip_multiplier_expr(length, dip["floor"], dip["position"])
+    r = lib.run([str(lib.FF), "-y", "-hide_banner", "-loglevel", "error",
+                 "-f", "lavfi", "-i",
+                 f"color=white:s=2x2:r=60:d={length / 60:.4f}",
+                 "-vf", f"format=rgb24,geq=r='r(X,Y)*({m})':"
+                        f"g='g(X,Y)*({m})':b='b(X,Y)*({m})'",
+                 "-frames:v", str(length), "-c:v", "libx264",
+                 "-preset", "ultrafast", "-qp", "0", str(p)])
+    return p if r.returncode == 0 else None
+
+
+def cut_atom(src, dst, start, end, fps, enc, dip, mdir):
     want = end - start
     if lib.verify(dst, want):
         return "skip"
     dst.parent.mkdir(parents=True, exist_ok=True)
-    m = lib.dip_multiplier_expr(want, dip["floor"], dip["position"])
-    vf = f"geq=r='r(X,Y)*({m})':g='g(X,Y)*({m})':b='b(X,Y)*({m})'"
-    # Output seek: counts frames exactly (input seek drops frames at
-    # segment starts on some sources - see upscale_max.py ext12 note).
-    r = lib.run([str(lib.FF), "-y", "-hide_banner", "-loglevel", "error",
-                 "-i", str(src), "-ss", f"{start / fps:.6f}",
-                 "-t", f"{want / fps:.6f}", "-vf", vf,
-                 "-c:v", enc["codec"], "-preset", enc["preset"],
-                 "-cq", str(enc["cq"]), "-b:v", "0", "-an",
-                 "-frames:v", str(want), str(dst)])
+    mask = get_mask(want, dip, mdir)
+    if mask is None:
+        return "FAIL no mask"
+    fc = ("[1:v]scale=1920:1080[m];[0:v]format=rgb24[v];"
+          "[v][m]blend=all_mode=multiply:shortest=1,format=yuv420p")
+
+    def attempt(seek_first):
+        # Fast path: input seek (decode starts at the seek point).
+        # Exact path: output seek after all inputs (decodes from t=0,
+        # counts frames exactly). Input seek dropped frames on some raw
+        # 4K sources (see upscale_max.py ext12 note); our retimed clips
+        # are clean, but any mismatch falls back to the exact path.
+        pre = ["-ss", f"{start / fps:.6f}"] if seek_first else []
+        out_seek = [] if seek_first else ["-ss", f"{start / fps:.6f}"]
+        cmd = [str(lib.FF), "-y", "-hide_banner", "-loglevel", "error"]
+        cmd += pre + ["-i", str(src), "-i", str(mask)] + out_seek + [
+                "-filter_complex", fc,
+                "-c:v", enc["codec"], "-preset", enc["preset"],
+                "-cq", str(enc["cq"]), "-b:v", "0", "-an",
+                "-frames:v", str(want), str(dst)]
+        return lib.run(cmd)
+
+    r = attempt(seek_first=True)
+    if r.returncode != 0 or not lib.verify(dst, want):
+        r = attempt(seek_first=False)
     if r.returncode != 0 or not lib.verify(dst, want):
         return f"FAIL {(r.stderr or '')[-160:]}"
     return "ok"
@@ -48,15 +83,17 @@ def main():
     ret_root = lib.WORK / cfg["paths"]["retimed"]
     grid_root = lib.WORK / cfg["paths"]["beatgrid"]
     atm_root = lib.WORK / cfg["paths"]["atoms"]
+    mdir = lib.WORK / cfg["paths"]["atoms"] / "_masks"
+    mdir.mkdir(parents=True, exist_ok=True)
     bpm = cfg["bpm"]
     for speed in cfg["speeds"]:
         tag = f"{speed:g}x"
-        grid_f = grid_root / f"{tag}_bpm{bpm:g}.json"
+        grid_f = grid_root / f"{lib.grid_tag(cfg, tag)}.json"
         if not grid_f.exists():
             lib.log(f"no beatgrid for {tag} (run s03 first)")
             continue
         grid = json.loads(grid_f.read_text(encoding="utf-8"))["clips"]
-        out_dir = atm_root / f"{tag}_bpm{bpm:g}"
+        out_dir = atm_root / lib.grid_tag(cfg, tag)
         for stem, atoms in grid.items():
             src = ret_root / tag / f"{stem}.mp4"
             if not src.exists():
@@ -65,7 +102,7 @@ def main():
             n_ok = n_skip = 0
             for idx, (start, end) in enumerate(atoms):
                 res = cut_atom(src, out_dir / stem / f"a{idx:05d}.mp4",
-                               start, end, cfg["fps"], enc, cfg["dip"])
+                               start, end, cfg["fps"], enc, cfg["dip"], mdir)
                 if res == "skip":
                     n_skip += 1
                 elif res == "ok":

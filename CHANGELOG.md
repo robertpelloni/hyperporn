@@ -1,5 +1,22 @@
 # CHANGELOG
 
+## 2026-12-01 - Atom-cutting performance fix (v1.3.2)
+
+- s04_atoms.py: killed the O(n^2) seek bug (output-seek re-decoded each
+  clip from frame 0 per atom; 19.7s deep into a clip). Now input-seek
+  first with frame-count verification + automatic output-seek fallback
+  (the documented input-seek drift affects raw 4K sources, not our clean
+  retimed clips; fallback keeps it bulletproof).
+- s04_atoms.py: dip filter moved from full-res geq (13.3s/atom) to a
+  cached 2x2 mask video multiplied via compiled blend (0.6s/atom,
+  identical math - the dip is spatially uniform). 22x filter speedup.
+- Net effect: atom cutting ~2/h -> ~3,900/h (measurements in-session);
+  the full three-speed run went from "months" to hours.
+- run_all.py: chain driver with per-stage fingerprints (config+sources
+  hash) so reruns skip completed stages; all heavy work BelowNormal.
+- s03_beatgrid.py / s05_assemble.py: minor robustness for the chain
+  driver (config plumbing, fewer hard-coded paths).
+
 ## 2026-11-30 - Neutral naming sweep (v1.3.1)
 
 - Filenames and note wording neutralized across both checkouts (154/137

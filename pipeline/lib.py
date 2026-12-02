@@ -73,6 +73,39 @@ def verify(path, expect_frames, expect_fps=60.0, expect_wh=(1920, 1080)):
             and (i["w"], i["h"]) == expect_wh)
 
 
+def grid_tag(cfg, tag):
+    """Output key for a beatgrid generation: speed + bpm + snap mode."""
+    snap = cfg.get("snap", {}).get("mode", "off")
+    suffix = "" if snap == "off" else f"_snap{snap}"
+    return f"{tag}_bpm{cfg['bpm']:g}{suffix}"
+
+
+def snap_bounds(bounds, shots, max_shift=8, mode="off", min_atom=6):
+    """Shift interior atom boundaries onto nearby shot cuts.
+
+    IMPORTANT: no footage is ever dropped or duplicated - snapping only
+    moves where two consecutive atoms meet, so the tiling of [0, frames)
+    stays exact. It changes WHERE cuts land, never WHAT is included.
+
+    mode 'off'      : no snapping
+    mode 'close'    : snap only when a shot cut lies within max_shift
+    mode 'alternate': 'close' plus only every other boundary
+    """
+    if mode == "off" or not shots:
+        return list(bounds)
+    out = list(bounds)
+    for i in range(1, len(out) - 1):
+        if mode == "alternate" and i % 2 == 1:
+            continue
+        b = out[i]
+        cand = min(shots, key=lambda s: abs(s - b))
+        if abs(cand - b) <= max_shift:
+            lo, hi = out[i - 1] + min_atom, out[i + 1] - min_atom
+            if lo <= cand <= hi:
+                out[i] = cand
+    return out
+
+
 def beat_cut_positions(frames, fps, bpm, beats_per_atom):
     """Drift-free atom boundaries for a clip.
 

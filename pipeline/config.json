@@ -13,6 +13,8 @@
 
   "atom_beats": { "a": 1, "b": 1 },
 
+  "snap": { "mode": "off", "max_shift": 8 },
+
   "dip": {
     "floor": 0.188,
     "position": "center"

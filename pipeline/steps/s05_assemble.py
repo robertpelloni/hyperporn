@@ -61,7 +61,7 @@ def main():
     man_root = lib.WORK / cfg["paths"]["manifest"]
     for speed in cfg["speeds"]:
         tag = f"{speed:g}x"
-        grid_f = grid_root / f"{tag}_bpm{bpm:g}.json"
+        grid_f = grid_root / f"{lib.grid_tag(cfg, tag)}.json"
         man_f = man_root / f"{tag}.json"
         if not grid_f.exists() or not man_f.exists():
             lib.log(f"{tag}: run s02+s03 first")
@@ -71,7 +71,7 @@ def main():
         stems_a = sorted(s for s, r in manifest.items() if r["pool"] == "a")
         stems_b = sorted(s for s, r in manifest.items() if r["pool"] == "b")
         seq = weave(grid, stems_a, stems_b)
-        out_dir = bld_root / f"{tag}_bpm{bpm:g}"
+        out_dir = bld_root / lib.grid_tag(cfg, tag)
         out_dir.mkdir(parents=True, exist_ok=True)
         (out_dir / "build.atoms.json").write_text(
             json.dumps(seq, indent=1), encoding="utf-8")
@@ -84,7 +84,7 @@ def main():
         listf = out_dir / "concat.txt"
         with listf.open("w", encoding="utf-8") as f:
             for stem, idx, _, _ in seq:
-                p = atm_root / f"{tag}_bpm{bpm:g}" / stem / f"a{idx:05d}.mp4"
+                p = atm_root / lib.grid_tag(cfg, tag) / stem / f"a{idx:05d}.mp4"
                 f.write(f"file '{p.resolve().as_posix()}'\n")
         lib.log(f"{tag}: weaving {len(seq)} atoms ({total} frames)")
         r = lib.run([str(lib.FF), "-y", "-hide_banner", "-loglevel", "error",
@@ -99,7 +99,7 @@ def main():
             # so reclaim them once the build itself passed verification
             n = 0
             for stem, idx, _, _ in seq:
-                p = atm_root / f"{tag}_bpm{bpm:g}" / stem / f"a{idx:05d}.mp4"
+                p = atm_root / lib.grid_tag(cfg, tag) / stem / f"a{idx:05d}.mp4"
                 if p.exists():
                     p.unlink()
                     n += 1

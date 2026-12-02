@@ -51,7 +51,7 @@ def main():
         for speed in cfg["speeds"]:
             tag = f"{speed:g}x"
             for src in srcs:
-                dst = out_root / tag / f"{src.stem}.mp4"
+                dst = out_root / tag / f"{lib.clip_stem(src)}.mp4"
                 res = retime(src, dst, speed, enc)
                 lib.log(f"{tag} {src.name}: {res}")
                 if res == "skip":
