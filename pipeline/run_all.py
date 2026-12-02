@@ -9,7 +9,7 @@ any point - it continues where it stopped.
     python pipeline/run_all.py --status   # just show state
     python pipeline/run_all.py --force    # rerun everything
 
-Stages (in order): retiming -> manifest -> beatgrid -> atoms -> assemble.
+Stages (in order): retiming -> manifest -> beatgrid -> atoms -> assemble -> build_qc.
 """
 import hashlib
 import json
@@ -27,6 +27,7 @@ STAGES = [
     ("beatgrid", "steps/s03_beatgrid.py"),
     ("atoms", "steps/s04_atoms.py"),
     ("assemble", "steps/s05_assemble.py"),
+    ("build_qc", "qc/build_qc.py"),
 ]
 STATE = lib.PIPE / "out" / "state.json"
 
@@ -45,10 +46,30 @@ def fingerprint(cfg, sources):
 
 
 def stage_sources(cfg, name):
+    """Files a stage's output depends on (beyond config).
+
+    Chain propagation matters: each stage fingerprints its upstream
+    stage's outputs (via mtime), so a changed source clip re-enters at
+    retiming and cascades all the way to assemble. Without this, a
+    source edit would silently skip downstream rebuilds.
+    """
     srcs = []
+    paths = cfg["paths"]
     if name == "retiming":
         for pool in ("a", "b"):
             srcs += list((lib.WORK / cfg["source"][pool]).glob("*.mp4"))
+    elif name == "manifest":
+        srcs += list((lib.WORK / paths["retimed"]).rglob("*.mp4"))
+    elif name == "beatgrid":
+        srcs += list((lib.WORK / paths["manifest"]).glob("*.json"))
+    elif name == "atoms":
+        srcs += list((lib.WORK / paths["beatgrid"]).glob("*.json"))
+    elif name == "assemble":
+        # atoms are 18k files - too many to stat; the beatgrid is the
+        # cutting plan and its mtime moves whenever atoms would change
+        srcs += list((lib.WORK / paths["beatgrid"]).glob("*.json"))
+    elif name == "build_qc":
+        srcs += list((lib.WORK / paths["builds"]).glob("*/build.mp4"))
     return srcs
 
 
