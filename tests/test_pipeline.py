@@ -86,3 +86,54 @@ def test_weave_plan_totals():
         tot[tag] = sum(len(grid[s]) for s in a + b)
     # 1x / 1.15x / 1.25x at BPM 140 with 18 clip pools (11a + 7b)
     assert tot == {"1x": 7061, "1.15x": 6140, "1.25x": 5650}, tot
+
+def test_mask_multiply_color():
+    """The s04 mask multiply must happen in real RGB, never YUV.
+
+    blend's format negotiation picks yuv420p even with one rgb24 arm
+    (packed rgb24 is not a blend format), which multiplies the
+    offset-encoded chroma planes by the mask's neutral 128 - chroma
+    halves around zero and everything goes green. Solid red measured
+    (0,42,0) through the buggy graph; PIPELINE.md documents this exact
+    failure ("multiply in RGB (format=gbrp), never YUV"). This test
+    runs solid red and white through s04's actual MASK_FC constant so
+    the fast path can never regress again unnoticed."""
+    import importlib.util
+    import subprocess
+    spec = importlib.util.spec_from_file_location(
+        "s04mod", WORK / "pipeline" / "steps" / "s04_atoms.py")
+    s04 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(s04)
+    FFB = WORK / "tools" / "ffmpeg-7.1.1-essentials_build" / "bin"
+    mask = WORK / "pipeline" / "out" / "_masks" / "_test_mask26.mp4"
+    mask.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run([str(FFB / "ffmpeg.exe"), "-y", "-v", "error",
+                    "-f", "lavfi", "-i", "color=white:s=2x2:r=60:d=0.44",
+                    "-vf", "format=rgb24,geq=r='r(X,Y)*(0.2)':"
+                           "g='g(X,Y)*(0.2)':b='b(X,Y)*(0.2)'",
+                    "-frames:v", "26", "-c:v", "libx264", "-preset",
+                    "ultrafast", "-qp", "0", str(mask)],
+                   check=True, capture_output=True)
+    for name, lavfi in [("red", "color=red:s=1920x1080:r=60:d=0.4"),
+                        ("white", "color=white:s=1920x1080:r=60:d=0.4")]:
+        out = WORK / "pipeline" / "out" / f"_masks/_test_{name}.mp4"
+        subprocess.run([str(FFB / "ffmpeg.exe"), "-y", "-v", "error",
+                        "-f", "lavfi", "-i", lavfi, "-i", str(mask),
+                        "-filter_complex", s04.MASK_FC,
+                        "-frames:v", "8", str(out)],
+                       check=True, capture_output=True)
+        r = subprocess.run([str(FFB / "ffmpeg.exe"), "-v", "error",
+                            "-i", str(out), "-f", "rawvideo",
+                            "-pix_fmt", "rgb24", "-"],
+                           capture_output=True, check=True)
+        d = r.stdout
+        n = len(d) // 3
+        R = sum(d[0::3]) / n
+        G = sum(d[1::3]) / n
+        B = sum(d[2::3]) / n
+        if name == "red":
+            # red must stay red-dominant after the 0.2 multiply
+            assert R > 2 * max(G, B) + 5, (R, G, B)
+        else:
+            # white must stay neutral: equal channels
+            assert max(R, G, B) - min(R, G, B) < 8, (R, G, B)

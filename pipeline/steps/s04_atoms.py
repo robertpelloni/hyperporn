@@ -42,6 +42,18 @@ def get_mask(length, dip, mdir):
     return p if r.returncode == 0 else None
 
 
+# The mask multiply MUST run in real RGB. blend's format negotiation
+# picks yuv420p even when one arm is rgb24 (packed rgb24 is not a blend
+# format), which multiplies the offset-encoded chroma planes by the
+# mask's neutral 128 -> chroma halves around zero -> everything goes
+# green (solid red measured (0,42,0)). PIPELINE.md documents this exact
+# failure ("multiply in RGB (format=gbrp), never YUV"); the v8 builders
+# obey it, this fast path regressed once and cost a full re-cut.
+# Regression test: tests/test_pipeline.py::test_mask_multiply_color.
+MASK_FC = ("[1:v]scale=1920:1080,format=gbrp[m];[0:v]format=gbrp[v];"
+           "[v][m]blend=all_mode=multiply:shortest=1,format=yuv420p")
+
+
 def cut_atom(src, dst, start, end, fps, enc, dip, mdir):
     want = end - start
     if lib.verify(dst, want):
@@ -50,8 +62,7 @@ def cut_atom(src, dst, start, end, fps, enc, dip, mdir):
     mask = get_mask(want, dip, mdir)
     if mask is None:
         return "FAIL no mask"
-    fc = ("[1:v]scale=1920:1080[m];[0:v]format=rgb24[v];"
-          "[v][m]blend=all_mode=multiply:shortest=1,format=yuv420p")
+    fc = MASK_FC
 
     def attempt(seek_first):
         # Fast path: input seek (decode starts at the seek point).
