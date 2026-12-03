@@ -13,14 +13,27 @@ was never kick-locked; see `ROAST_FIXES.md` "140 BPM phase drift").
 
 ```
 pipeline/
-  config.json        the ONLY place timing/speed/paths are configured
-  lib.py             pure helpers: probe, verify, beat math, dip math
+  config.json        the ONLY place timing/speed/dip/paths are configured
+                     (dip family: floor=depth, width=trough fraction,
+                     every=beat rate; HPN_CONFIG=<alt.json> runs the
+                     chain against an alternate config)
+  lib.py             pure helpers: probe, verify, beat math, dip math,
+                     weave order (single source of truth), recipe stamps
+  run_all.py         chain driver: fingerprint-skip + per-variant state
+                     (state<dip_tag>.json), terminal build_qc stage
+  render_variants.py full-length dip-variant renders (GPU-sequenced)
+  dist_2gb.py        2GB distribution cuts (size-targeted + verified)
+  after_pid.py       queue heavyweight GPU jobs behind each other
   steps/
     s01_retime.py    bake 1.0x/1.15x/1.25x of every source clip
     s02_manifest.py  freeze measured facts (frames/dur/fps) to JSON
     s03_beatgrid.py  recalculate atom boundaries per speed from BPM
-    s04_atoms.py     cut frame-exact atoms, bake the triangular dip in
+    s04_atoms.py     cut frame-exact atoms, bake the dip in
     s05_assemble.py  weave A/B alternating atoms into build.mp4
+  qc/
+    build_qc.py      numeric verdict per build (frames vs plan, dip)
+    contact_sheets.py  eyeball grids (chroma lives here - see MEMORY)
+    dip_variants.py / timescale_quad.py  2x2 comparison quads
   out/               all outputs (git-ignored; regenerable)
                      NOTE: `out` is a junction to
                      `M:\hyperporn_media\pipeline_out` - the retimed
@@ -30,10 +43,17 @@ pipeline/
                      after a successful build to reclaim space.
     retimed/<speed>x/<stem>.mp4
     manifest/<speed>x.json
-    beatgrid/<speed>x_bpm<bpm>.json
-    atoms/<speed>x_bpm<bpm>/<stem>/a00000.mp4 ...
-    builds/<speed>x_bpm<bpm>/build.mp4 (+ build.atoms.json audit)
+    beatgrid/<speed>x_bpm<bpm>.json          (dip-independent)
+    atoms/<speed>x_bpm<bpm><dip_tag>/<stem>/a00000.mp4 ...
+    builds/<speed>x_bpm<bpm><dip_tag>/build.mp4
+        + build.atoms.json (weave-plan audit)
+        + build.recipe.json (dip+bpm+fps+encoder stamp; guards
+          refuse to reuse a build whose recipe drifted)
 ```
+
+`<dip_tag>` encodes the dip recipe (`_w50`, `_w100e2`, ...) so every
+recipe renders into its own directories - variants can never overwrite
+each other or the keeper.
 
 ## Pipeline flow
 
