@@ -96,6 +96,37 @@ def test_dip_multiplier_width():
     assert int(r.stdout.strip()) == L, r.stdout
 
 
+def test_dist_bitrate_math():
+    """2GB budget: video bits = target - audio - 1% muxing overhead."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "dist2gb", WORK / "pipeline" / "dist_2gb.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    # 1000s with audio: total 2e9*8*0.99 = 15.84e9 bits, audio 128e3*1000
+    bps = m.video_bitrate(1000, 2_000_000_000, 128, True)
+    assert abs(bps - (2e9 * 8 * 0.99 - 128_000 * 1000) / 1000) < 2
+    # no audio: whole budget to video
+    bps2 = m.video_bitrate(1000, 2_000_000_000, 128, False)
+    assert bps2 > bps
+    # 2.4h episode-style budget lands ~1.9 Mbps (the documented softness)
+    bps3 = m.video_bitrate(8540, 2_000_000_000, 128, True)
+    assert 1.5e6 < bps3 < 2.2e6, bps3
+    # guard rails: garbage durations/undersized targets must raise,
+    # never encode at 0 bitrate
+    for bad in (0, -1):
+        try:
+            m.video_bitrate(bad, 2_000_000_000, 128, True)
+            assert False, "accepted bad duration"
+        except ValueError:
+            pass
+    try:
+        m.video_bitrate(1000, 1000, 128, True)   # audio alone over budget
+        assert False, "accepted impossible budget"
+    except ValueError:
+        pass
+
+
 def test_weave_plan_totals():
     """Lock the s05 weave plan: alternating A/B atom sequence totals.
 
