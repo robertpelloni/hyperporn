@@ -33,29 +33,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import lib
 
 
-def weave(grid, stems_a, stems_b):
-    """Alternating A,B atom sequence: [[stem, idx, start, end], ...]"""
-    ia = ib = 0
-    pa = pb = 0
-    out = []
-    while ia < len(stems_a) or ib < len(stems_b):
-        if ia < len(stems_a):
-            s = stems_a[ia]
-            out.append([s, pa, *grid[s][pa]])
-            pa += 1
-            if pa >= len(grid[s]):
-                ia += 1
-                pa = 0
-        if ib < len(stems_b):
-            s = stems_b[ib]
-            out.append([s, pb, *grid[s][pb]])
-            pb += 1
-            if pb >= len(grid[s]):
-                ib += 1
-                pb = 0
-    return out
-
-
 def main():
     cfg = lib.load_config()
     enc = cfg["encoder"]
@@ -75,8 +52,8 @@ def main():
         manifest = json.loads(man_f.read_text(encoding="utf-8"))
         stems_a = sorted(s for s, r in manifest.items() if r["pool"] == "a")
         stems_b = sorted(s for s, r in manifest.items() if r["pool"] == "b")
-        seq = weave(grid, stems_a, stems_b)
-        out_dir = bld_root / lib.grid_tag(cfg, tag)
+        seq = lib.weave(grid, stems_a, stems_b)
+        out_dir = bld_root / lib.out_key(cfg, tag)
         out_dir.mkdir(parents=True, exist_ok=True)
         total = sum(e - s for _, _, s, e in seq)
         dst = out_dir / "build.mp4"
@@ -92,7 +69,7 @@ def main():
         rec_f = out_dir / "build.recipe.json"
         saved_rec = (json.loads(rec_f.read_text(encoding="utf-8"))
                      if rec_f.exists() else None)
-        if saved == seq and saved_rec == lib.recipe(cfg) \
+        if saved == seq and lib.recipe_match(saved_rec, cfg) \
                 and lib.verify(dst, total):
             lib.log(f"{tag}: build.mp4 exists ({total}f), skip")
             if cfg.get("purge_atoms_after_build"):
@@ -101,7 +78,7 @@ def main():
                 # atoms re-cut by a stage rerun after the build existed
                 n = 0
                 for stem, idx, _, _ in seq:
-                    p = atm_root / lib.grid_tag(cfg, tag) / stem / f"a{idx:05d}.mp4"
+                    p = atm_root / lib.out_key(cfg, tag) / stem / f"a{idx:05d}.mp4"
                     if p.exists():
                         p.unlink()
                         n += 1
@@ -113,7 +90,7 @@ def main():
         listf = out_dir / "concat.txt"
         with listf.open("w", encoding="utf-8") as f:
             for stem, idx, _, _ in seq:
-                p = atm_root / lib.grid_tag(cfg, tag) / stem / f"a{idx:05d}.mp4"
+                p = atm_root / lib.out_key(cfg, tag) / stem / f"a{idx:05d}.mp4"
                 f.write(f"file '{p.resolve().as_posix()}'\n")
         lib.log(f"{tag}: weaving {len(seq)} atoms ({total} frames)")
         r = lib.run([str(lib.FF), "-y", "-hide_banner", "-loglevel", "error",
@@ -132,7 +109,7 @@ def main():
             # so reclaim them once the build itself passed verification
             n = 0
             for stem, idx, _, _ in seq:
-                p = atm_root / lib.grid_tag(cfg, tag) / stem / f"a{idx:05d}.mp4"
+                p = atm_root / lib.out_key(cfg, tag) / stem / f"a{idx:05d}.mp4"
                 if p.exists():
                     p.unlink()
                     n += 1

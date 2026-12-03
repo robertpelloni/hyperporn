@@ -32,6 +32,18 @@ STAGES = [
 STATE = lib.PIPE / "out" / "state.json"
 
 
+def state_file(cfg):
+    """Per-dip-variant stage state.
+
+    Several dip recipes run through this chain (render_variants.py);
+    a shared state file would make every variant look stale after
+    another one ran. Fingerprints still guarantee correctness (a
+    mismatch just re-runs), but per-variant files keep the skip
+    bookkeeping honest and --status readable.
+    """
+    return lib.PIPE / "out" / f"state{lib.dip_tag(cfg)}.json"
+
+
 def fingerprint(cfg, sources):
     """Hash of everything a stage's output depends on."""
     h = hashlib.sha256()
@@ -77,6 +89,7 @@ def main():
     cfg = lib.load_config()
     force = "--force" in sys.argv
     status_only = "--status" in sys.argv
+    STATE = state_file(cfg)
     STATE.parent.mkdir(parents=True, exist_ok=True)
     state = json.loads(STATE.read_text()) if STATE.exists() else {}
     out_root = lib.WORK / cfg["paths"]["retimed"]

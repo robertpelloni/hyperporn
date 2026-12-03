@@ -29,10 +29,12 @@ def get_mask(length, dip, mdir):
     scaled by the blender - 22x faster than evaluating geq at full res
     (bench 2026-12-01: 0.6s vs 13.3s per atom). Values come from
     lib.dip_multiplier_value (single source of truth for dip shape).
-    Cache key includes the width so a half-width run never silently
-    reuses a full-width mask (or vice versa)."""
+    Cache key includes floor AND width so a config change never
+    silently reuses a stale mask (the floor was missing once - a
+    floor bump would have kept the old dip depth)."""
     w = float(dip.get("width", 1.0))
-    p = mdir / f"m{length}_{dip['position']}_w{w:g}.mp4"
+    fl = float(dip["floor"])
+    p = mdir / f"m{length}_{dip['position']}_w{w:g}_f{fl:g}.mp4"
     if p.exists():
         return p
     values = [lib.dip_multiplier_value(j, length, dip["floor"],
@@ -103,7 +105,19 @@ def main():
             lib.log(f"no beatgrid for {tag} (run s03 first)")
             continue
         grid = json.loads(grid_f.read_text(encoding="utf-8"))["clips"]
-        out_dir = atm_root / lib.grid_tag(cfg, tag)
+        # Rate variants (dip.every > 1): WHICH atoms dip is decided in
+        # WEAVE order - the A/B interleave means per-clip indices land
+        # on the wrong beats. Falls back to clip order without manifest.
+        every = max(1, int(cfg["dip"].get("every", 1)))
+        wpos = {}
+        man_f = lib.WORK / cfg["paths"]["manifest"] / f"{tag}.json"
+        if every > 1 and man_f.exists():
+            man = json.loads(man_f.read_text(encoding="utf-8"))
+            sa = sorted(s for s, r in man.items() if r["pool"] == "a")
+            sb = sorted(s for s, r in man.items() if r["pool"] == "b")
+            wpos = {(s, i): n for n, (s, i, _, _)
+                    in enumerate(lib.weave(grid, sa, sb))}
+        out_dir = atm_root / lib.out_key(cfg, tag)
         # Post-build guard: s05 purges atoms after a verified build
         # (purge_atoms_after_build), so a later re-run of this stage must
         # NOT re-cut atoms the build already embeds - check the build
@@ -116,14 +130,15 @@ def main():
         plan = [tuple([s, i, a[0], a[1]]) for s, atoms in sorted(grid.items())
                 for i, a in enumerate(atoms)]
         total = sum(e - st for _, _, st, e in plan)
-        bld_dir = lib.WORK / cfg["paths"]["builds"] / lib.grid_tag(cfg, tag)
+        bld_dir = lib.WORK / cfg["paths"]["builds"] / lib.out_key(cfg, tag)
         bld, plan_f = bld_dir / "build.mp4", bld_dir / "build.atoms.json"
         rec_f = bld_dir / "build.recipe.json"
         if plan_f.exists() and bld.exists() and rec_f.exists():
             saved = [tuple(x) for x in
                      json.loads(plan_f.read_text(encoding="utf-8"))]
             saved_rec = json.loads(rec_f.read_text(encoding="utf-8"))
-            if sorted(saved) == sorted(plan) and saved_rec == lib.recipe(cfg) \
+            if sorted(saved) == sorted(plan) and \
+                    lib.recipe_match(saved_rec, cfg) \
                     and lib.verify(bld, total):
                 lib.log(f"{tag}: build already verified ({total}f) - atoms consumed, skip cutting")
                 continue
@@ -134,8 +149,16 @@ def main():
                 continue
             n_ok = n_skip = 0
             for idx, (start, end) in enumerate(atoms):
+                # Rate variants (every > 1): only every Nth beat dips,
+                # counted in WEAVE order. Off-beats get a flat mask
+                # (floor=1.0 -> multiply-by-1) rather than skipping the
+                # blend: one encode path for every atom, so dipped and
+                # undipped atoms can never differ in color handling.
+                d = cfg["dip"]
+                if every > 1 and wpos.get((stem, idx), idx) % every != 0:
+                    d = {**cfg["dip"], "floor": 1.0}
                 res = cut_atom(src, out_dir / stem / f"a{idx:05d}.mp4",
-                               start, end, cfg["fps"], enc, cfg["dip"], mdir)
+                               start, end, cfg["fps"], enc, d, mdir)
                 if res == "skip":
                     n_skip += 1
                 elif res == "ok":

@@ -46,9 +46,9 @@ def main():
     for line in (r.stdout or "").strip().splitlines():
         w(f"  {line}")
     w(f"completion pass rc={r.returncode}")
-    qc = lib.PIPE / "qc" / "BUILD_QC.md"
-    if qc.exists():
-        w("--- BUILD_QC.md ---")
+    qc_dir = lib.PIPE / "qc"
+    for qc in sorted(qc_dir.glob("BUILD_QC*.md")):
+        w(f"--- {qc.name} ---")
         for line in qc.read_text(encoding="utf-8").splitlines():
             w(f"  {line}")
     return r.returncode

@@ -1,5 +1,38 @@
 # CHANGELOG
 
+## 2026-12-03 - Dip-variant full renders (v1.3.7)
+
+- pipeline/render_variants.py: full-length comparison renders of the
+  keeper's neighbors - w100 (full-width V, quad ORIGINAL), w100e2
+  (full-width V every 2nd beat, quad HALF RATE), w75 (75% width).
+  Sequential chains via HPN_CONFIG (config.json never mutated); each
+  lands in its own out_key dir (1.15x_bpm140_w100/_w100e2/_w75) so
+  nothing can clobber the keeper (1.15x_bpm140_w50) or each other.
+- Rate semantics (dip.every): beats counted in WEAVE order (A/B
+  interleave makes per-clip indices wrong - lib.weave is now the
+  single source of truth for build order, shared by s04+s05). Undipped
+  beats get a flat mask (floor=1.0) through the SAME encode path so
+  variants can't confound on color handling.
+- Atom sharing: w100e2's dipped atoms are byte-identical to w100's
+  (`every` only selects WHICH atoms dip) - seeded by copy, s04's
+  verify-skip cuts only the flat half. Share-source variants run with
+  purge off; the driver reclaims atoms post-seeding.
+- Out naming: out_key(grid_tag + dip_tag) now names atoms/builds/QC
+  reports; beatgrid/manifest stay grid_tag (dip-independent). Keeper
+  renamed 1.15x_bpm140 -> 1.15x_bpm140_w50 to match (recipe stamps
+  make guards pick it up without re-cutting).
+- recipe_match(): normalized comparison (missing width/every =
+  defaults) so stamps written before this format bump still match -
+  a format change must never invalidate finished builds.
+- build_qc: dip sampler skips deliberately-flat beats on rate variants
+  (weave-index parity) - otherwise a correct every-2nd-beat build
+  would fail QC for having flat atoms. Reports/sheets now carry the
+  dip tag (BUILD_QC_w50.md etc.) so variants don't overwrite.
+- run_all: per-variant state files (state<dip_tag>.json) - a shared
+  state made every variant look stale after another ran.
+- get_mask cache key now includes floor (was width-only; a floor bump
+  would have silently reused stale-depth masks).
+
 ## 2026-12-03 - Keeper locked: half-width dip @ 1.15x (v1.3.6)
 
 - User picked from the two quads: HALF WIDTH strobe + 1.15x timescale.

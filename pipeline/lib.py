@@ -4,6 +4,7 @@ Everything here is pure or subprocess-thin so it is testable. The step
 scripts in pipeline/steps/ contain only orchestration and docs.
 """
 import json
+import os
 import shutil
 import subprocess
 import time
@@ -35,7 +36,10 @@ def log(msg):
 
 
 def load_config():
-    cfg = json.loads((PIPE / "config.json").read_text(encoding="utf-8"))
+    # HPN_CONFIG env override: variant renders run the whole chain
+    # against an alternate config without thrashing config.json
+    p = Path(os.environ.get("HPN_CONFIG", PIPE / "config.json"))
+    cfg = json.loads(p.read_text(encoding="utf-8"))
     cfg["fps"] = 60.0
     return cfg
 
@@ -78,6 +82,75 @@ def grid_tag(cfg, tag):
     snap = cfg.get("snap", {}).get("mode", "off")
     suffix = "" if snap == "off" else f"_snap{snap}"
     return f"{tag}_bpm{cfg['bpm']:g}{suffix}"
+
+
+def dip_tag(cfg):
+    """Suffix naming which dip recipe a build carries (atoms/builds dirs
+    and QC reports). The beatgrid itself is dip-independent, so only
+    outputs that bake the dip in get this suffix - that's what keeps a
+    full-width render from ever overwriting the half-width keeper."""
+    d = cfg.get("dip", {})
+    w = float(d.get("width", 1.0))
+    e = int(d.get("every", 1))
+    t = f"_w{round(w * 100):g}"
+    if e > 1:
+        t += f"e{e}"
+    return t
+
+
+def out_key(cfg, tag):
+    """Directory key for dip-baked outputs (atoms + builds).
+
+    The beatgrid/manifest are dip-independent and keep plain grid_tag
+    names; everything that bakes the dip in gets the dip suffix so a
+    variant render can never overwrite another variant's outputs."""
+    return grid_tag(cfg, tag) + dip_tag(cfg)
+
+
+def recipe_match(saved, cfg):
+    """True if a stored recipe stamp equals the current config's.
+
+    Both sides are normalized: stamps written before width/every keys
+    existed still match their equivalent config (missing = default).
+    A format bump must never invalidate finished builds.
+    """
+    def norm(r):
+        d = dict(r.get("dip", {}))
+        return {"dip": {"floor": d.get("floor"),
+                        "position": d.get("position"),
+                        "width": float(d.get("width", 1.0)),
+                        "every": int(d.get("every", 1))},
+                "bpm": r.get("bpm"), "fps": r.get("fps"),
+                "encoder": r.get("encoder")}
+    return norm(saved) == norm(recipe(cfg))
+
+
+def weave(grid, stems_a, stems_b):
+    """Alternating A,B atom sequence: [[stem, idx, start, end], ...].
+
+    Single source of truth for build order. s04 needs it too: rate
+    variants (dip every Nth beat) must count parity in WEAVE order -
+    the interleave means per-clip indices can't decide which beats dip.
+    """
+    ia = ib = 0
+    pa = pb = 0
+    out = []
+    while ia < len(stems_a) or ib < len(stems_b):
+        if ia < len(stems_a):
+            s = stems_a[ia]
+            out.append([s, pa, *grid[s][pa]])
+            pa += 1
+            if pa >= len(grid[s]):
+                ia += 1
+                pa = 0
+        if ib < len(stems_b):
+            s = stems_b[ib]
+            out.append([s, pb, *grid[s][pb]])
+            pb += 1
+            if pb >= len(grid[s]):
+                ib += 1
+                pb = 0
+    return out
 
 
 def snap_bounds(bounds, shots, max_shift=8, mode="off", min_atom=6):
@@ -184,7 +257,11 @@ def recipe(cfg):
     as build.recipe.json and both the s04 cutting guard and the s05
     skip check require an exact match before reusing anything.
     """
-    return {"dip": cfg["dip"], "bpm": cfg["bpm"], "fps": cfg["fps"],
+    return {"dip": {"floor": cfg["dip"]["floor"],
+                    "position": cfg["dip"]["position"],
+                    "width": float(cfg["dip"].get("width", 1.0)),
+                    "every": int(cfg["dip"].get("every", 1))},
+            "bpm": cfg["bpm"], "fps": cfg["fps"],
             "encoder": cfg["encoder"]}
 
 

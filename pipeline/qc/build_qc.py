@@ -17,7 +17,8 @@ frames against the atom edge frames; averaged over many atoms the
 content variation cancels and the ratio converges to the mask floor.
 
 Run: python pipeline/qc/build_qc.py
-Writes: pipeline/qc/BUILD_QC.md
+Writes: pipeline/qc/BUILD_QC<dip_tag>.md (per dip variant - variants
+run in parallel-ish and must not overwrite each other's reports)
 """
 import json
 import random
@@ -52,7 +53,7 @@ def atom_frames(p, start, n):
             for i in range(0, len(r.stdout) - px + 1, px)][:n]
 
 
-def dip_ratio(p, seq, rng):
+def dip_ratio(p, seq, every, rng):
     """Shift-robust dip depth: min/median luminance per atom window.
 
     Earlier revision measured center-vs-edge at assumed frame offsets;
@@ -62,9 +63,16 @@ def dip_ratio(p, seq, rng):
     instead of the trough. min/median is invariant to small shifts: the
     triangular floor (0.188) is always the window minimum regardless of
     where the window lands. Averaged over atoms, content cancels.
+
+    Rate variants (every > 1) deliberately leave beats UNDIPPED (flat
+    by design) - sampling those would drag the ratio toward 1.0 and
+    fail a perfectly good build. seq is in WEAVE order, so its index IS
+    the beat parity: only indices divisible by `every` dip, only those
+    get sampled.
     """
     ratios = []
-    cand = [a for a in seq if (a[3] - a[2]) >= 25]  # [stem, idx, start, end]
+    cand = [a for i, a in enumerate(seq)
+            if i % every == 0 and (a[3] - a[2]) >= 25]  # [stem, idx, s, e]
     for _, _, start, end in rng.sample(cand, min(SAMPLE_ATOMS, len(cand))):
         n = end - start
         # wide window (atom + 6 frames margin) so a seek offset cannot
@@ -88,7 +96,7 @@ def main():
     ok_all = True
     for speed in cfg["speeds"]:
         tag = f"{speed:g}x"
-        name = lib.grid_tag(cfg, tag)
+        name = lib.out_key(cfg, tag)
         d = bld_root / name
         dst, plan_f = d / "build.mp4", d / "build.atoms.json"
         if not dst.exists() or not plan_f.exists():
@@ -101,7 +109,7 @@ def main():
         frames_ok = abs(int(v["nb_frames"]) - total) <= lib.FRAME_TOL
         spec_ok = (v["width"], v["height"]) == (1920, 1080)
         rng = random.Random(140)  # fixed seed: comparable across runs
-        ratio = dip_ratio(dst, seq, rng)
+        ratio = dip_ratio(dst, seq, int(cfg["dip"].get("every", 1)), rng)
         # ratio ~0.15-0.35 = dip locked (floor 0.188 + content bleed);
         # ~0.7-1.0 = missing/drifted mask
         dip_ok = 0.10 <= ratio <= 0.55
@@ -119,7 +127,7 @@ def main():
               "plus content bleed), ~1.0 = mask missing. Frame counts must match",
               "the weave plan exactly. Keeper choice is aesthetic: compare speeds",
               "visually (contact sheets in pipeline/qc/) once all rows are OK."]
-    out = lib.WORK / "pipeline" / "qc" / "BUILD_QC.md"
+    out = lib.WORK / "pipeline" / "qc" / f"BUILD_QC{lib.dip_tag(cfg)}.md"
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("WROTE", out)
     return 0 if ok_all else 1
