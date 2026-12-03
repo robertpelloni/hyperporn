@@ -26,6 +26,21 @@ BelowNormal priority.
   watermark without a legit `auth.tpz` - see TOPAZ_4K_UPSCALE.md).
 
 ## Run
+- Speed/BPM pipeline: `python pipeline/run_all.py` (full chain:
+  retiming -> manifest -> beatgrid -> atoms -> assemble -> build_qc;
+  per-config state + recipe-stamped resumability - safe to re-run).
+  Config knobs live in `pipeline/config.json` (bpm, speeds, dip
+  floor/width/every, snap); `HPN_CONFIG=<alt.json>` runs the chain
+  against an alternate config without touching the main one.
+- Dip variants: `python pipeline/render_variants.py` (sequential
+  full-length renders, seeds shared atoms, GPU-safe ordering)
+- 2GB distribution: `python pipeline/dist_2gb.py [files...]`
+  (size-targeted + frame-verified + VMAF-audited)
+- Sequencing: `python pipeline/after_pid.py <pid> <cmd...>` (queue
+  GPU jobs behind each other - the 1060's NVENC budget is shared)
+- QC views: `python pipeline/qc/build_qc.py`,
+  `python pipeline/qc/contact_sheets.py`,
+  `python pipeline/qc/dip_variants.py`, `python pipeline/qc/timescale_quad.py`
 - Episodes: `python build_episodes.py`, `python build_episode3.py`
 - Extension: `python build_v9_extend.py`
 - Libraries: `python upscale1080.py [pass|ai|<stem>]`,

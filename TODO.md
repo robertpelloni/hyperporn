@@ -22,7 +22,8 @@
   Remaining after wct: ~42 clips; long tail drip1/ext05/ext06/pool-B. Do NOT move _sm/_ai sources mid-run.
 - Awaiting user: logo/intro timestamps spotted in episodes (targeted trim + episode rebuild);
   decision on rented-GPU day vs finishing the max queue locally; roast continuation if wanted.
-- When .git/index.lock clears (external holder): git reset --mixed HEAD in G:\hyperporn to resync the main index, then retire temp-index commits.
+- When .git/index.lock clears (external holder): DONE 2026-12-03 -
+  lock gone, `git reset --mixed HEAD` verified no-op, index healthy.
 - Optional: rebuild episodes from _max1080 once complete; add -mask-depth variants (strobe-free export).
 - Optional: finish _up1080 x2 for drip1/ext05/ext06/pool-B only if max tier is frozen (else duplicate effort).
 - Re-run after any rebuild/move: python -m pytest tests/ -q ; python qc_check.py

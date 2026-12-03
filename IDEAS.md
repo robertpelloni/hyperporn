@@ -1,5 +1,18 @@
 # IDEAS (aggressive, unfiltered - none committed)
 
+- **Dip at assemble time, not cut time** (biggest pipeline lever
+  left): atoms currently bake the dip at cut time, so every dip
+  variant = full 6,140-atom re-cut (~2h). If s04 cut atoms CLEAN
+  and s05 applied the dip as one mask-multiply pass over the
+  concat (the weave plan already gives exact per-beat frame
+  positions - lib.weave), each variant would cost one 43-min
+  encode pass instead. Trade-off: one extra generation on the
+  dip frames (or lossless concat + single re-encode = same
+  generation count as now, strictly fewer encodes overall) and
+  the recipe system already isolates variants safely. Would also
+  make dip.every/width/floor combos nearly free - full dip
+  matrix exploration instead of hand-picked candidates.
+
 - **Rent one GPU day**: the entire max-tier tail (drip1 +
   ext05/06 + pool-B, ~440k frames) is a weekend on a rented
   4090-class card with the same scripts; the local queue is

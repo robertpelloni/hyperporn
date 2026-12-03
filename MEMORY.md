@@ -45,9 +45,9 @@
   QC at 0.20-0.27. Always eyeball extracted frames (contact
   sheets) AND run solid-color filtergraph tests after any
   filter change.
-- Git: media is ignored; commits go through a temporary
-  index while an external process holds `.git/index.lock`
-  (do not kill it; `git reset --mixed HEAD` resyncs later).
+- Git: media is ignored (plus regenerable QC output dirs); normal
+  index commits since 2026-12-03 (the external index.lock holder
+  era is over - `reset --mixed HEAD` verified no-op then).
 - GPU is a GTX 1060 3GB: every AI stage must be benchmarked
   per-frame before a queue is promised. Heavy jobs run
   BelowNormal priority.
