@@ -79,3 +79,7 @@ _max1080/
 
 # pipeline outputs (regenerable, lives on M: via junction)
 pipeline/out/
+
+# Generated QC outputs (regenerable via qc tools)
+pipeline/qc/sheets/
+pipeline/qc/variants/
