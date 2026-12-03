@@ -63,6 +63,39 @@ def test_max_library_specs():
         num, _, den = v["avg_frame_rate"].partition("/")
         assert abs(float(num) / float(den) - 60) < 0.6, p.name
 
+def test_dip_multiplier_width():
+    """Dip shape knobs: depth (floor) and width (trough fraction) are
+    independent; width<1 clamps the V to full brightness outside its
+    window (half-width = same depth, half the time dark)."""
+    import sys
+    sys.path.insert(0, str(WORK / "pipeline"))
+    import lib
+    L, floor = 25, 0.188   # odd length: a frame sits exactly on the trough
+    full = [lib.dip_multiplier_value(j, L, floor, "center", 1.0)
+            for j in range(L)]
+    half = [lib.dip_multiplier_value(j, L, floor, "center", 0.5)
+            for j in range(L)]
+    # depth identical at the trough (width never touches depth)
+    assert abs(min(full) - min(half)) < 1e-9
+    assert abs(min(full) - floor) < 1e-9
+    # edges fully bright in both
+    assert full[0] == half[0] == 1.0
+    # half-width: clamped to full brightness near the edges, full-width: not
+    assert half[2] == 1.0 and half[-3] == 1.0
+    assert full[2] < 1.0
+    # half-width spends visibly less time dark
+    dark = lambda v: sum(1 for x in v if x < 0.6)
+    assert dark(half) < dark(full) / 2 + 1
+    # frame counts: masks are exact-length (regression: 2x2 rawwriter)
+    m = WORK / "pipeline" / "out" / "_masks" / "_test_width.mp4"
+    m.parent.mkdir(parents=True, exist_ok=True)
+    assert lib.write_mask_video(m, half)
+    r = subprocess.run([str(FP), "-v", "error", "-select_streams", "v",
+                        "-show_entries", "stream=nb_frames", "-of",
+                        "csv=p=0", str(m)], capture_output=True, text=True)
+    assert int(r.stdout.strip()) == L, r.stdout
+
+
 def test_weave_plan_totals():
     """Lock the s05 weave plan: alternating A/B atom sequence totals.
 

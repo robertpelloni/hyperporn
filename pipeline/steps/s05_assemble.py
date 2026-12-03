@@ -84,10 +84,16 @@ def main():
         # Strict skip: compare the saved plan BEFORE overwriting it (the
         # old order wrote first and could bless a stale build whose frame
         # count happened to match a regridded plan). Skip only if the
-        # weave is byte-identical AND the build verifies.
+        # weave is byte-identical AND the recipe (dip/bpm/fps/encoder)
+        # matches AND the build verifies - the recipe check is what makes
+        # a dip-shape change force a rebuild.
         saved = (json.loads(plan_f.read_text(encoding="utf-8"))
                  if plan_f.exists() else None)
-        if saved == seq and lib.verify(dst, total):
+        rec_f = out_dir / "build.recipe.json"
+        saved_rec = (json.loads(rec_f.read_text(encoding="utf-8"))
+                     if rec_f.exists() else None)
+        if saved == seq and saved_rec == lib.recipe(cfg) \
+                and lib.verify(dst, total):
             lib.log(f"{tag}: build.mp4 exists ({total}f), skip")
             if cfg.get("purge_atoms_after_build"):
                 # symmetric with the post-assembly purge: a verified build
@@ -117,6 +123,10 @@ def main():
             lib.log(f"{tag}: assemble FAIL {(r.stderr or '')[-200:]}")
             return 1
         lib.log(f"{tag}: OK {dst} ({total} frames)")
+        # recipe stamps exactly what the atoms were baked with - the
+        # skip-guards refuse to reuse a build whose recipe drifted
+        rec_f.write_text(json.dumps(lib.recipe(cfg), indent=1),
+                         encoding="utf-8")
         if cfg.get("purge_atoms_after_build"):
             # atoms are verifiable intermediates: rebuildable from s04,
             # so reclaim them once the build itself passed verification

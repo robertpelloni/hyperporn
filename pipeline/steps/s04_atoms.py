@@ -23,23 +23,22 @@ import lib
 
 
 def get_mask(length, dip, mdir):
-    """Cached tiny (2x2) triangular dip mask for an atom length.
+    """Cached tiny (2x2) dip mask for an atom length.
 
     The dip is spatially uniform, so the mask is generated at 2x2 and
     scaled by the blender - 22x faster than evaluating geq at full res
-    (bench 2026-12-01: 0.6s vs 13.3s per atom)."""
-    p = mdir / f"m{length}_{dip['position']}.mp4"
+    (bench 2026-12-01: 0.6s vs 13.3s per atom). Values come from
+    lib.dip_multiplier_value (single source of truth for dip shape).
+    Cache key includes the width so a half-width run never silently
+    reuses a full-width mask (or vice versa)."""
+    w = float(dip.get("width", 1.0))
+    p = mdir / f"m{length}_{dip['position']}_w{w:g}.mp4"
     if p.exists():
         return p
-    m = lib.dip_multiplier_expr(length, dip["floor"], dip["position"])
-    r = lib.run([str(lib.FF), "-y", "-hide_banner", "-loglevel", "error",
-                 "-f", "lavfi", "-i",
-                 f"color=white:s=2x2:r=60:d={length / 60:.4f}",
-                 "-vf", f"format=rgb24,geq=r='r(X,Y)*({m})':"
-                        f"g='g(X,Y)*({m})':b='b(X,Y)*({m})'",
-                 "-frames:v", str(length), "-c:v", "libx264",
-                 "-preset", "ultrafast", "-qp", "0", str(p)])
-    return p if r.returncode == 0 else None
+    values = [lib.dip_multiplier_value(j, length, dip["floor"],
+                                       dip["position"], w)
+              for j in range(length)]
+    return p if lib.write_mask_video(p, values) else None
 
 
 # The mask multiply MUST run in real RGB. blend's format negotiation
@@ -111,17 +110,21 @@ def main():
         # against the current plan first. Comparison is order-independent:
         # build.atoms.json is in weave order (A/B interleave), the grid
         # plan here is stem order; what matters is the same segment set.
-        # If the grid changed, the stale build fails the check and atoms
-        # get cut again.
+        # The RECIPE must match too: the plan is invisible to dip-shape
+        # and encoder changes, so without it a config change would
+        # silently reuse a build baked with old settings.
         plan = [tuple([s, i, a[0], a[1]]) for s, atoms in sorted(grid.items())
                 for i, a in enumerate(atoms)]
         total = sum(e - st for _, _, st, e in plan)
         bld_dir = lib.WORK / cfg["paths"]["builds"] / lib.grid_tag(cfg, tag)
         bld, plan_f = bld_dir / "build.mp4", bld_dir / "build.atoms.json"
-        if plan_f.exists() and bld.exists():
+        rec_f = bld_dir / "build.recipe.json"
+        if plan_f.exists() and bld.exists() and rec_f.exists():
             saved = [tuple(x) for x in
                      json.loads(plan_f.read_text(encoding="utf-8"))]
-            if sorted(saved) == sorted(plan) and lib.verify(bld, total):
+            saved_rec = json.loads(rec_f.read_text(encoding="utf-8"))
+            if sorted(saved) == sorted(plan) and saved_rec == lib.recipe(cfg) \
+                    and lib.verify(bld, total):
                 lib.log(f"{tag}: build already verified ({total}f) - atoms consumed, skip cutting")
                 continue
         for stem, atoms in grid.items():

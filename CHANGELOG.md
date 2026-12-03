@@ -1,5 +1,27 @@
 # CHANGELOG
 
+## 2026-12-03 - Keeper locked: half-width dip @ 1.15x (v1.3.6)
+
+- User picked from the two quads: HALF WIDTH strobe + 1.15x timescale.
+  config.json now carries dip.width=0.5 and speeds=[1.15] (winner-only
+  build).
+- lib.dip_multiplier_expr (geq string) replaced by
+  dip_multiplier_value (pure per-frame values) + write_mask_video
+  (exact 2x2 rawwriter) - single source of truth for dip shape, no
+  expression-syntax risk; get_mask cache keys now include width so a
+  half-width run can never reuse a full-width mask.
+- NEW recipe stamp (lib.recipe: dip+bpm+fps+encoder) written as
+  build.recipe.json by s05; both the s04 cutting guard and the s05
+  skip-check now require recipe match, not just plan match. Without
+  this, a dip-shape change was invisible to the guards (the frame
+  plan doesn't encode the dip) and the chain would have silently
+  reused the old full-width build.
+- Full-width builds (previous config) preserved at
+  M:\hyperporn_fullwidth_builds_20261203\ before the rebuild.
+- test_dip_multiplier_width locks depth/width independence (odd-length
+  exact-trough case; even lengths have no frame at the exact center -
+  the first test run caught that nuance and was corrected).
+
 ## 2026-12-03 - Timescale quad tool (v1.3.5)
 
 - pipeline/qc/timescale_quad.py: 2x2 compare of the speed axis with the

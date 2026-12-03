@@ -2,7 +2,7 @@
   "_doc": "Speed-variant + BPM-strobe pipeline config. All timing derives from these numbers; scripts never hardcode them. See pipeline/README.md.",
 
   "bpm": 140.0,
-  "speeds": [1.0, 1.15, 1.25],
+  "speeds": [1.15],
 
   "source": {
     "a": "_max1080/_sm",
@@ -17,7 +17,8 @@
 
   "dip": {
     "floor": 0.188,
-    "position": "center"
+    "position": "center",
+    "width": 0.5
   },
 
   "encoder": {

@@ -129,20 +129,63 @@ def beat_cut_positions(frames, fps, bpm, beats_per_atom):
             if bounds[i + 1] > bounds[i]]
 
 
-def dip_multiplier_expr(atom_len, floor, position):
-    """Geq multiplier expression for one triangular dip per atom.
+def dip_multiplier_value(j, atom_len, floor, position, width=1.0):
+    """Brightness multiplier for frame j of one dip period.
 
     position='center': 1 at edges, `floor` at middle (no boundary flash).
     position='start' : `floor` at frame 0, 1 at last frame.
-    N is the geq frame counter; L is the atom length baked in per call.
+    width: fraction of the period the trough may occupy - the V is
+    clamped to full brightness outside it (width=0.5 = half-width
+    blink: same depth, half the time dark; width=1.0 = full V).
+
+    Single source of truth for dip shape; masks are generated from
+    these values (see write_mask_video) instead of hand-built geq
+    expressions.
     """
-    if position == "center":
-        tri = f"abs(2*N/({atom_len}-1)-1)" if atom_len > 1 else "1"
-    elif position == "start":
-        tri = f"N/({atom_len}-1)" if atom_len > 1 else "1"
+    if atom_len > 1:
+        if position == "center":
+            tri = abs(2 * j / (atom_len - 1) - 1)
+        elif position == "start":
+            tri = j / (atom_len - 1)
+        else:
+            raise ValueError(f"unknown dip position: {position}")
+        if width < 1.0:
+            tri = min(1.0, tri / width)
     else:
-        raise ValueError(f"unknown dip position: {position}")
-    return f"{floor}+(1-{floor})*{tri}"
+        tri = 1.0
+    return floor + (1 - floor) * tri
+
+
+def write_mask_video(path, values, fps=60):
+    """Tiny (2x2) gray mask video: pixel = 255 * multiplier per frame.
+
+    Rawvideo pipe with exact per-frame values - no geq expression
+    syntax to get wrong. 2x2 keeps it tiny; the dip is spatially
+    uniform so scaling up (in MASK_FC) loses nothing.
+    """
+    raw = bytearray()
+    for v in values:
+        raw += bytes([max(0, min(255, round(v * 255)))]) * 12  # 2x2 rgb24
+    r = subprocess.run(
+        [str(FF), "-y", "-v", "error", "-f", "rawvideo",
+         "-pix_fmt", "rgb24", "-s", "2x2", "-r", str(fps), "-i", "-",
+         "-frames:v", str(len(values)), "-c:v", "libx264", "-preset",
+         "ultrafast", "-qp", "0", "-pix_fmt", "yuv420p", str(path)],
+        input=bytes(raw), capture_output=True)
+    return r.returncode == 0
+
+
+def recipe(cfg):
+    """Identity of everything baked into atoms besides the frame plan.
+
+    The frame plan (atom boundaries) is invisible to dip/encoder
+    changes, so skip-guards that compare plans alone would happily
+    reuse a build baked with the OLD settings. Every build stores this
+    as build.recipe.json and both the s04 cutting guard and the s05
+    skip check require an exact match before reusing anything.
+    """
+    return {"dip": cfg["dip"], "bpm": cfg["bpm"], "fps": cfg["fps"],
+            "encoder": cfg["encoder"]}
 
 
 def run(cmd):
