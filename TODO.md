@@ -1,6 +1,16 @@
 # TODO
 
-- DONE (2026-12-03): KEEPER BUILD DELIVERED - builds/1.15x_bpm140/build.mp4
+- QUEUED AUTONOMOUSLY (2026-12-03, all BelowNormal, all self-driving):
+  1. render_variants.py (PID 110672): w100 -> w100e2 -> w75 full-length
+     dip renders into builds/1.15x_bpm140_w{100,100e2,75} (~4h; w100e2
+     seeds dipped atoms from w100 by copy). First atoms verified
+     full-width signature.
+  2. after_pid.py (PID 23292): fires dist_2gb.py when (1) exits -
+     2GB distribution variants of keeper + 3 episodes (size-targeted,
+     frame-verified, VMAF-audited -> dist/DIST notes in dist_2gb.log).
+  Then: user eyeballs 5 renders (w50 keeper + 3 variants + dist cuts)
+  and picks/blends -> update AB_TEST.md.
+- DONE (2026-12-03): KEEPER BUILD DELIVERED - builds/1.15x_bpm140_w50/build.mp4
   (half-width dip @ 1.15x, BPM 140; 157,700f frame-exact, 10.47GB,
   recipe-stamped, chroma-clean 0.53-0.89, dip signature verified,
   contact sheet eyeballed). Full-width builds backed up at
