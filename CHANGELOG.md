@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## 2026-12-03 - Timescale quad tool (v1.3.5)
+
+- pipeline/qc/timescale_quad.py: 2x2 compare of the speed axis with the
+  half-width dip locked in: 1.0x / 1.15x / 1.25x (build candidates) +
+  1.5x probe (labeled as such; uses s01's exact setpts=PTS/speed,fps=60
+  so it previews a real 1.5x build). Tiles content-aligned at original
+  t=60s; faster tiles consume proportionally more content in their 30s
+  window - that IS the timescale difference. Dip depth verified
+  identical across tiles (min luma 11.2-13.3, same half-width mask -
+  the dip lives in the output timeline, same 140 BPM grid at all speeds).
+  Outputs: variants/ts_quad_1080p.mp4 + ts_quad_preview.gif + tiles.
+
 ## 2026-12-03 - Dip intensity variants quad tool (v1.3.4)
 
 - Rebuilt builds verified chroma-clean (min/max channel 0.34-0.88 vs
