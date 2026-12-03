@@ -7,9 +7,18 @@
 - _up1080 x2 library 49/53; _max1080 maximal tier started (10/53 at rewrite time)
 - Storage relieved via M: junctions; episodes all in G:
 - Roast cleanup: 76 scripts archived, tests + QC report added, A/B decision gate recorded
-- Speed/BPM pipeline (pipeline/, v1.3.2): s01-s05 chain (retiming, manifest,
-  beat-grid, 26f atoms with triangular dip, concat assemble) for 1x/1.15x/1.25x
-  at BPM 140; atom cutting 1500x faster after the seek+blend perf fix
+- Speed/BPM pipeline (pipeline/, v1.3.2-v1.3.7): s01-s05 chain (retiming, manifest,
+  beat-grid, atoms with triangular dip, concat assemble) + build_qc; atom cutting
+  1500x faster after the seek+blend perf fix; recipe-stamped builds (guards can't
+  reuse stale-recipe output); dip knobs = floor/width/every + speed, all renderable
+  via quads first (dip_variants.py, timescale_quad.py) then full builds
+  (render_variants.py, resumable, out_key-isolated per recipe)
+- Keeper delivered: half-width dip @ 1.15x, BPM 140 (builds/1.15x_bpm140_w50,
+  157,700f, recipe-stamped, chroma-verified). Green-bug incident (v1.3.3)
+  fixed and locked by test_mask_multiply_color - blend multiply needs gbrp
+  on both arms (MEMORY.md "THE blend COLOR TRAP").
+- 2GB distribution tooling (dist_2gb.py): size-targeted + frame-verified +
+  VMAF-audited encodes; after_pid.py sequences heavyweight GPU jobs
 
 ## Definition of DONE (ChatGPT fix #10)
 The project is DONE when: (1) _max1080 queue finishes or is explicitly frozen by the user,
@@ -18,12 +27,14 @@ The project is DONE when: (1) _max1080 queue finishes or is explicitly frozen by
 starts without a benchmark + A/B gate (AB_TEST.md).
 
 ## Next (ranked)
-1. Inspect the three BPM-140 builds, pick the keeper (or rerun with BPM/speed knob changes)
+1. User picks/blends among keeper + dip variants (w50/w100/w100e2/w75) once
+   render_variants.py finishes - record pick in AB_TEST.md (veto rule: quads first)
 2. Finish or freeze the _max1080 queue (tail: drip1/ext05/ext06/pool-B; or one rented-GPU day - IDEAS.md)
-3. Optional episode remasters from the max library; optional strobe-free variants (mask-depth flag)
-4. Manifest-driven single pipeline + content-addressed stage cache (ChatGPT #2/#3) - partially done (run_all fingerprints)
-5. Git lock resolution when the external holder releases (resync main index)
-6. Compress-to-2GB distribution variants of the episodes
+3. 2GB distribution variants ship after (1) so the dist cuts use the chosen recipe
+   (dist_2gb.py ready; episodes ~1.7-1.9 Mbps at 2GB - accepted tradeoff or raise target)
+4. Optional episode remasters from the max library; optional strobe-free variants (mask-depth flag)
+5. Manifest-driven single pipeline + content-addressed stage cache (ChatGPT #2/#3) - partially done (run_all fingerprints + recipe stamps)
+6. Git lock resolution when the external holder releases (resync main index)
 
 ## Layout
 Single repo, no submodules in G: (C: checkout carries ComfyUI/sd-scripts/topaz-ffmpeg

@@ -1,16 +1,30 @@
-# HANDOFF - 2026-12-03 - KEEPER BUILD DELIVERED (v1.3.6)
+# HANDOFF - 2026-12-03 - KEEPER DELIVERED + VARIANTS GRINDING (v1.3.7)
 
 ## State at handoff
-- THE deliverable is done: pipeline/out/builds/1.15x_bpm140/build.mp4
+- THE deliverable is done: pipeline/out/builds/1.15x_bpm140_w50/build.mp4
+  (renamed from 1.15x_bpm140 when out_key naming landed - recipe guards
+  picked it up with zero re-cutting)
   - half-width dip (dip.width=0.5) @ 1.15x speed, BPM 140
   - 157,700 frames (exact vs weave plan), 2628s, 10.47GB
-  - build.recipe.json stamps dip+bpm+fps+encoder (guards verified)
+  - build.recipe.json stamps dip+bpm+fps+encoder (guards verified;
+    recipe_match normalizes old-format stamps so they still match)
   - chroma CLEAN (min/max 0.53-0.89), dip signature verified
     (median luma 94.2 = half-width), contact sheet eyeballed - natural
     colors, no green cast.
 - Pick supported by two quad viewers (pipeline/qc/variants/):
   quad_1080p.mp4 (dip axis: depth/width/rate) + ts_quad_1080p.mp4
   (timescale axis: 1.0/1.15/1.25/1.5x) - user chose half-width + 1.15x.
+- AUTONOMOUS CHAIN RUNNING (all BelowNormal):
+  1. render_variants.py (PID 110672): full-length dip variants
+     w100 / w100e2 / w75 -> builds/1.15x_bpm140_w{100,100e2,75}.
+     w100e2 seeds dipped atoms from w100 by copy (byte-identical:
+     `every` only selects WHICH atoms dip), share-source runs with
+     purge off, driver reclaims post-seed. First w100 atoms verified
+     full-width signature (median 29-67 vs keeper 94).
+  2. after_pid.py (PID 23292): fires dist_2gb.py when (1) exits -
+     2GB cuts of keeper + 3 episodes (size-targeted, retry-to-target,
+     frame-verified, VMAF-spot-audited). Episodes land ~1.7-1.9 Mbps
+     (that IS 2GB for 2.4h of 1080p60; keeper ~6 Mbps comfortable).
 - Backups (zero-loss): full-width builds at
   M:\hyperporn_fullwidth_builds_20261203\; green-bug builds at
   M:\hyperporn_green_builds_backup_20261202\. Delete the green set only
@@ -25,10 +39,14 @@
 - Input-seek + 2x2 mask blend = 1500x atom speedup.
 
 ## Next actions
-1. User confirmation on the keeper -> delete green-build backup.
-2. ROADMAP 'Definition of DONE' leftovers: episode acceptance/rebuild
-   choice; _max1080 finish-or-freeze; compress-to-2GB variants.
-3. Optional: scene-snap A/B (only if user wants it).
+1. When chain completes: user eyeballs keeper + w100/w100e2/w75 + dist
+   cuts -> pick or blend (knobs combine freely) -> AB_TEST.md.
+2. dist_2gb runs pre-emptively on current recipes; if (1) picks a
+   different recipe, re-run dist_2gb for the chosen build only.
+3. User confirmation -> delete green-build backup.
+4. ROADMAP 'Definition of DONE' leftovers: episode acceptance/rebuild
+   choice; _max1080 finish-or-freeze.
+5. Optional: scene-snap A/B (only if user wants it).
 
 ---
 
