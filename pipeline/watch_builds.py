@@ -36,7 +36,7 @@ def alive(pid):
 
 
 def main():
-    pid = int(sys.argv[1]) if len(sys.argv) > 1 else 84072
+    pid = int(sys.argv[1]) if len(sys.argv) > 1 else 15760
     w(f"watching chain PID {pid} (poll {POLL_S}s)")
     while alive(pid):
         time.sleep(POLL_S)
