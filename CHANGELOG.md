@@ -1,5 +1,21 @@
 # CHANGELOG
 
+## 2026-12-03 - Dip intensity variants quad tool (v1.3.4)
+
+- Rebuilt builds verified chroma-clean (min/max channel 0.34-0.88 vs
+  green bug's 0.03) - v1.3.3 recovery complete.
+- pipeline/qc/dip_variants.py: renders the same 30s segment four ways
+  into a labeled 2x2 quad (+ per-tile mp4s + preview gif): ORIGINAL,
+  HALF DEPTH (floor 0.594), HALF WIDTH (narrower trough), HALF RATE
+  (every 2nd beat) - the three independent intensity axes of the dip.
+  Masks are numpy rawvideo (exact multipliers) multiplied through the
+  tested s04 MASK_FC. Luma fingerprints: orig min 11.3 / depth 32.9 /
+  width 13.3 / rate 11.3 - exactly the designed pattern.
+- drawtext gotcha: this ffmpeg build splits on the drive-letter colon
+  in fontfile paths even inside quotes/backslash-escapes. Colon-free
+  workaround: copy the font beside the outputs, run with cwd, reference
+  by bare filename.
+
 ## 2026-12-02 - CRITICAL: green-build color bug (v1.3.3)
 
 - Root cause: s04's fast-path mask multiply blended in yuv420p (blend's
