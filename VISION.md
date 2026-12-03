@@ -17,8 +17,13 @@ not discovered after another enhancement tier appears.
 Foundational concepts:
 - Frame-exactness over convenience (`-frames:v 26`, GOP 26,
   verify `nb_frames`; never `-t` cutting).
-- The mask is applied in RGB, period 26, floor 48/255, and its
-  health is a measurable number (fold ratio ~0.18), not a vibe.
+- The mask is applied in RGB (gbrp - never YUV, the chroma trap
+  is documented and test-locked), period ~26 frames on the beat
+  grid, and its shape is a measured knob family - floor (depth),
+  width (trough fraction), every (beat rate) - not one hardcoded
+  curve. Health is a measurable number (dip ratio, fold ~0.18 for
+  full shape), never a vibe; every recipe is chosen from rendered
+  comparisons, then recipe-stamped into its build.
 - Quality claims require measurements (VMAF, fold, luma),
   and cost claims require benchmarks on this machine.
 - Sources are cataloged (hash + trims) before processing;
