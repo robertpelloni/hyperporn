@@ -1,3 +1,37 @@
+# HANDOFF - 2026-12-03 - KEEPER BUILD DELIVERED (v1.3.6)
+
+## State at handoff
+- THE deliverable is done: pipeline/out/builds/1.15x_bpm140/build.mp4
+  - half-width dip (dip.width=0.5) @ 1.15x speed, BPM 140
+  - 157,700 frames (exact vs weave plan), 2628s, 10.47GB
+  - build.recipe.json stamps dip+bpm+fps+encoder (guards verified)
+  - chroma CLEAN (min/max 0.53-0.89), dip signature verified
+    (median luma 94.2 = half-width), contact sheet eyeballed - natural
+    colors, no green cast.
+- Pick supported by two quad viewers (pipeline/qc/variants/):
+  quad_1080p.mp4 (dip axis: depth/width/rate) + ts_quad_1080p.mp4
+  (timescale axis: 1.0/1.15/1.25/1.5x) - user chose half-width + 1.15x.
+- Backups (zero-loss): full-width builds at
+  M:\hyperporn_fullwidth_builds_20261203\; green-bug builds at
+  M:\hyperporn_green_builds_backup_20261202\. Delete the green set only
+  after user confirmation.
+- _max1080 queue still RUNNING separately (resumable).
+
+## Key standing lessons (see MEMORY.md for detail)
+- blend multiply needs format=gbrp on BOTH arms (green-bug incident).
+- Luminance QC is chroma-blind: always eyeball extraction frames.
+- Recipe stamps (build.recipe.json) make config changes safe: guards
+  can't reuse stale-dip builds.
+- Input-seek + 2x2 mask blend = 1500x atom speedup.
+
+## Next actions
+1. User confirmation on the keeper -> delete green-build backup.
+2. ROADMAP 'Definition of DONE' leftovers: episode acceptance/rebuild
+   choice; _max1080 finish-or-freeze; compress-to-2GB variants.
+3. Optional: scene-snap A/B (only if user wants it).
+
+---
+
 # HANDOFF - 2026-12-02 - GREEN BUILD BUG FIXED, re-cut running (v1.3.3)
 
 ## State at handoff

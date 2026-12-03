@@ -1,11 +1,13 @@
 # TODO
 
-- RUNNING (BelowNormal, PID 79704): pipeline/run_all.py three-speed build chain
-  (retiming -> manifest -> beatgrid -> atoms -> assemble). Fingerprint-skip is
-  active; atom cutting is ~3,900/h after the v1.3.2 perf fix (was ~2/h).
-  Expected: builds/1x_bpm140, builds/1.15x_bpm140, builds/1.25x_bpm140.
-  After completion: compare the three builds (shots.py + qc/bed_check.py), pick
-  the keeper, run python -m pytest tests/ -q, then document the pick in AB_TEST.md.
+- DONE (2026-12-03): KEEPER BUILD DELIVERED - builds/1.15x_bpm140/build.mp4
+  (half-width dip @ 1.15x, BPM 140; 157,700f frame-exact, 10.47GB,
+  recipe-stamped, chroma-clean 0.53-0.89, dip signature verified,
+  contact sheet eyeballed). Full-width builds backed up at
+  M:\hyperporn_fullwidth_builds_20261203\. Awaiting user confirmation,
+  then: delete M:\hyperporn_green_builds_backup_20261202 (green-bug
+  evidence, superseded) + consider the ROADMAP 'Definition of DONE'
+  leftovers (episode acceptance/rebuild choice; _max1080 finish-or-freeze).
 - RUNNING (BelowNormal): _max1080 queue - continue: python upscale_max.py (resumable).
   Remaining after wct: ~42 clips; long tail drip1/ext05/ext06/pool-B. Do NOT move _sm/_ai sources mid-run.
 - Awaiting user: logo/intro timestamps spotted in episodes (targeted trim + episode rebuild);

@@ -23,3 +23,27 @@ requires a fairer test first: VMAF-motion + a no-reference
 sharpness metric on at least 3 content types, or a rented-GPU
 trial. No new enhancement stage gets a multi-week queue on
 extrapolation alone again.
+
+---
+
+# A/B: keeper pick - dip intensity x timescale (2026-12-03)
+
+Method: two 2x2 quad renders of the same 30s content window
+(pipeline/qc/dip_variants.py, pipeline/qc/timescale_quad.py) -
+one axis at a time, eyeballed by the user.
+
+| Axis | Candidates | Pick |
+|---|---|---|
+| Dip intensity | original / half-depth / half-width / half-rate | **half-width** (dip.width=0.5) |
+| Timescale | 1.0x / 1.15x / 1.25x / 1.5x (probe) | **1.15x** |
+
+Deliverable: pipeline/out/builds/1.15x_bpm140/build.mp4 (v1.3.6,
+half-width dip @ 1.15x, BPM 140). Rationale: half-width keeps the
+strobe's punch (same trough depth) while halving the time dark -
+less eye fatigue than full-width; 1.15x adds motion energy without
+the 1.25x sprint. Config knobs stay open (dip.width/dip.floor/
+speeds[]) and every build is recipe-stamped, so re-picks are safe.
+
+Veto rule (same spirit as the tier gate above): any future dip or
+speed change gets a quad render first, then a keeper re-pick -
+no rebuilding on extrapolation alone.
