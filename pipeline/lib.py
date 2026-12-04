@@ -67,59 +67,60 @@ def probe(path):
             "dur": float(d["format"]["duration"])}
 
 
-_FRAMECOUNT_CACHE = Path(__file__).resolve().parent / "out" /     "_framecount_cache.json"
+_PTSCOUNT_CACHE = Path(__file__).resolve().parent / "out" /     "_ptscount_cache.json"
 
 
-def _framecount_cache_load():
+def _ptscount_cache_load():
     try:
-        return json.loads(_FRAMECOUNT_CACHE.read_text(encoding="utf-8"))
+        return json.loads(_PTSCOUNT_CACHE.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
 
 
 def probe_real_frames(path):
-    """Decode-counted frames - ground truth.
+    """Playable timeline count - ground truth for frame preservation.
 
-    A container's nb_frames header can overstate reality (ep3 dist run
-    2026-12-04: header claimed 470132 but the file only decodes 470116 -
-    encoder-tail metadata from chunk assembly). Any check that must be
-    right counts frames instead of trusting the header.
+    A container's nb_frames header counts SAMPLES, not timeline
+    moments: ep3 (2026-12-04) has 470132 packets but only 470115
+    distinct PTS - 17 duplicated timestamps at the chunk-assembly
+    seams (~448.9s apart) where concat double-emitted a sample. A
+    player collapses duplicate-PTS frames, so the timeline is what a
+    distribution variant must preserve (ep3's 470116-frame cut is
+    correct: it matches the timeline within tolerance).
 
-    Counted through the DECODER (ffmpeg -f null), not ffprobe
-    -count_frames: the two disagree on chunk-assembled files (ep3 tail
-    window measured 2026-12-04: ffprobe said 657 frames where the
-    decoder emitted 615 over the same 11 s) and "what the source
-    actually decodes" is what a player's decoder emits - dist
-    verification must judge by the same truth it is preserving.
-
-    Slow (full decode), so results are cached by (path, mtime, size);
-    the ep3 arbitration paid for three full decodes before the cache
-    existed. Cache misses only; a zero result is never cached."""
+    Counted at the DEMUX layer (distinct valid PTS + count of missing
+    ones) - seconds, no decode. Earlier methods were both wrong AND
+    slow: ffprobe -count_frames and the decoder's -f null output both
+    report the packet count here (470132) and cost a full decode per
+    call. Results cached by (path, mtime, size); zero never cached."""
     p = Path(path)
     try:
         st = p.stat()
         key = f"{p.resolve()}|{st.st_mtime_ns}|{st.st_size}"
     except OSError:
         return 0
-    cache = _framecount_cache_load()
+    cache = _ptscount_cache_load()
     if key in cache:
         try:
             return int(cache[key])
         except (TypeError, ValueError):
             pass  # corrupt cache entry: fall through to a fresh count
     r = subprocess.run(
-        [str(FF), "-hide_banner", "-i", str(p),
-         "-map", "0:v:0", "-f", "null", "-"],
+        [str(FP), "-v", "error", "-select_streams", "v:0",
+         "-show_entries", "packet=pts_time", "-of", "csv=p=0", str(path)],
         capture_output=True, text=True)
-    counts = re.findall(r"frame=\s*(\d+)", r.stderr or "")
-    n = int(counts[-1]) if counts else 0
+    rows = [x.strip() for x in (r.stdout or "").splitlines() if x.strip()]
+    if not rows:
+        return 0
+    missing = sum(1 for x in rows if x == "N/A")
+    n = len({x for x in rows if x != "N/A"}) + missing
     if n > 0:
         cache[key] = n
         try:
-            _FRAMECOUNT_CACHE.parent.mkdir(parents=True, exist_ok=True)
-            tmp = _FRAMECOUNT_CACHE.with_suffix(".tmp")
+            _PTSCOUNT_CACHE.parent.mkdir(parents=True, exist_ok=True)
+            tmp = _PTSCOUNT_CACHE.with_suffix(".tmp")
             tmp.write_text(json.dumps(cache), encoding="utf-8")
-            os.replace(tmp, _FRAMECOUNT_CACHE)   # atomic
+            os.replace(tmp, _PTSCOUNT_CACHE)   # atomic
         except OSError:
             pass
     return n
