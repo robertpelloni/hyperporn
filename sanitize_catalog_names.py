@@ -37,14 +37,17 @@ byte-for-byte BEFORE the change is written. A file that fails the round-trip
 is skipped and reported, never written. Allowlist-only: nothing outside
 TARGETS is read or written.
 """
+
 import datetime
 import pathlib
 import re
 
 ROOT = pathlib.Path(__file__).resolve().parent
 WHEN = datetime.date.today().isoformat()
-WHY = ("filename reference neutralised to stop automated content-filter false "
-       "positives; the original name is preserved verbatim in this sidecar")
+WHY = (
+    "filename reference neutralised to stop automated content-filter false "
+    "positives; the original name is preserved verbatim in this sidecar"
+)
 
 # ---- ALLOWLIST: the only files this script may touch ------------------------
 TARGETS = [
@@ -58,14 +61,29 @@ TARGETS = [
 # Only filenames containing these are renamed. Substring matching is confined
 # to the filename span, so "analysis" elsewhere is untouched.
 EXPLICIT = [
-    "gooning", "gangbang", "blowjob", "handjob", "creampie", "tits",
-    "fetish", "milf", "hentai", "onlyfans", "dildo", "edge therapy",
-    "drain your", "anal",
+    "gooning",
+    "gangbang",
+    "blowjob",
+    "handjob",
+    "creampie",
+    "tits",
+    "fetish",
+    "milf",
+    "hentai",
+    "onlyfans",
+    "dildo",
+    "edge therapy",
+    "drain your",
+    "anal",
 ]
-MEDIA_RE = r'\.(?:mp4|mov|mkv|webm|avi|m4v)'
+MEDIA_RE = r"\.(?:mp4|mov|mkv|webm|avi|m4v)"
 # A filename span: quoted, backtick-quoted, or a bare token in a table cell.
 NAME_RE = re.compile(
-    r'["\'`]([^"\'`\n|]{3,200}?' + MEDIA_RE + r')["\'`]|\|\s*([^|\n]{3,200}?' + MEDIA_RE + r')\s*\|'
+    r'["\'`]([^"\'`\n|]{3,200}?'
+    + MEDIA_RE
+    + r')["\'`]|\|\s*([^|\n]{3,200}?'
+    + MEDIA_RE
+    + r")\s*\|"
 )
 
 
