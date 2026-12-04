@@ -74,9 +74,21 @@ state below supersedes the 12-03 state above where they differ.)
 
 ## Running NOW
 1. _max1080 queue RESTARTED ~17:15 (PIDs 40028 python + 48292 ffmpeg,
-   by the muse/pi session's waiter). ~35 clips left of 53. Its log
-   (G:\hyperporn\upscale_max.log, UTF-16) writes only per segment
-   completion (~18 min cadence) - silence is normal, do NOT restart it.
+   by the muse/pi session's waiter). Live log is
+   G:\hyperporn\upscale_max2.out.log (NOT upscale_max.log - that is a
+   stale artifact of an old stdout redirect; log() only prints).
+   Restart verified correct: 16 clips "exists, skip" at 17:15:16, then
+   MAX ext13.mp4 3840x2160 dur=300s resumed at seg 29/30 (28 segments
+   verify-skipped instantly). QUEUE PERF TRUTH: the 4K direct-branch
+   uses output seek (documented frame-exactness choice - input seek
+   drops 8 frames on ext12-class sources), which decodes the pre-roll
+   every segment: seg 26->27->28 took 3.3h/3.6h each, cost growing
+   with segment start = O(n^2) per clip. ext13 seg 29 (the last)
+   started 17:15, ETA ~21:20. Remaining ~36 clips at this rate =
+   weeks; the ROADMAP finish-or-freeze decision should weigh a
+   single-pass clip cut (one decode + one minterpolate + split/trim
+   per segment = O(n), frame-exact by construction, but changes the
+   queue's cutting strategy mid-grind - user's call).
 2. dist ep3 arbitration (PID 19552 + ffprobe 25056, since 15:19): still
    decoding (6500s+ CPU at 17:15) - full decode-count settling header
    470132 vs decodable 470116. Expected: the existing 1.71GB cut PASSES
