@@ -40,6 +40,20 @@
   blend multiply (see s04_atoms.MASK_FC, build_v8_full.py). Locked
   by tests/test_pipeline.py::test_mask_multiply_color (solid
   red/white through the real filtergraph).
+- Priority is NOT I/O arbitration (learned 2026-12-03, cost ~2h): a
+  multi-hour rate collapse that survived CPU-priority fixes was M:
+  volume write contention - Windows derives I/O priority separately,
+  so Idle CPU still hammers the disk. Diagnosis that cracked it:
+  time the SAME code path manually (foreground) vs in-chain (low
+  priority); a 2.5s-vs-15s gap on identical work = scheduling, not
+  code. Also: workstation contention is real (Ableton/node/Tabby can
+  hold 9+ cores) - active deliverables may run Normal; only true
+  background grinders stay BelowNormal.
+- Verify suspends/resumes empirically: this PowerShell build lacks
+  Suspend-Process, and a naive echo printed "suspended" while the
+  call had failed - processes kept running. pipeline/ps_hold.py
+  (NtSuspendProcess) checks CPU deltas flatline after suspend. Never
+  trust a lifecycle call without an observable effect.
 - QC blindness lesson: luminance metrics (dip ratio, fold ratio,
   VMAF gray) CANNOT see chroma bugs - the green builds passed dip
   QC at 0.20-0.27. Always eyeball extracted frames (contact
