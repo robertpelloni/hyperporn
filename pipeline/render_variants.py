@@ -127,7 +127,7 @@ def seed_dipped(tag, from_label, to_label):
     return n, len(seq)
 
 
-def run_variant(label):
+def run_variant(label, share_ok=False):
     cfg = cfg_for(label)
     cfgp = variant_cfg_file(label, cfg)
     tag = f"{cfg['speeds'][0]:g}x"
@@ -136,13 +136,20 @@ def run_variant(label):
     if share_from:
         n, total = seed_dipped(tag, share_from, label)
         w(f"    seeded {n}/{total} dipped atoms from {share_from}")
-        # seeding done - the source's atoms are disposable now (its
-        # build is verified), reclaim them per the usual semantics
+        # seeding done - the source's atoms are disposable now, but
+        # ONLY if its build verified (share_ok). Purging after a failed
+        # build would destroy the fallback and force a full re-cut on
+        # retry; a failed source keeps its atoms until it succeeds.
+        # (Seeding itself is safe either way: s04's verify-skip re-cuts
+        # any atom that is missing or corrupt.)
         src_dir = lib.WORK / cfg["paths"]["atoms"] / \
             lib.out_key(cfg_for(share_from), tag)
         if src_dir.exists():
-            shutil.rmtree(src_dir)
-            w(f"    purged {share_from} atoms (seeded)")
+            if share_ok:
+                shutil.rmtree(src_dir)
+                w(f"    purged {share_from} atoms (seeded, build verified)")
+            else:
+                w(f"    {share_from} build NOT verified - atoms kept")
     env = {**os.environ, "HPN_CONFIG": str(cfgp)}
     t0 = time.time()
     r = subprocess.run([sys.executable, str(lib.PIPE / "run_all.py")],
@@ -157,7 +164,13 @@ def run_variant(label):
 
 
 def main():
-    results = {label: run_variant(label) for label in ORDER}
+    results = {}
+    ok = {}
+    for label in ORDER:
+        share_from = VARIANTS[label][1]
+        results[label] = run_variant(label, share_ok=bool(share_from)
+                                     and ok.get(share_from, False))
+        ok[label] = results[label]
     w("variants: " + ", ".join(f"{k}={'OK' if v else 'FAIL'}"
                                for k, v in results.items()))
     # summary table from the per-variant QC reports
