@@ -121,6 +121,33 @@ queue-restart waiter 17:15), this pi session (verification + this
 addendum). No collisions - verify-skip + recipe-stamp guards made
 every restart idempotent.
 
+## FINISH-OR-FREEZE decision brief (2026-12-04 19:00, measured)
+
+Queue tail sizing (all verify-skip resumable, nothing lost either way):
+53 clips total, ~16 done. The remaining PAIN is the 4K direct-branch
+(ext01/10/11/14 = 288 segments; ext13's last seg running now). The
+4K branch cuts with OUTPUT seek (frame-exact choice), which re-decodes
++ re-interpolates the pre-roll per segment: cost grows with segment
+start (recent ext13 segs: 3.3-3.6h wall EACH, incl. contention).
+
+- FINISH AS-IS: 288 segments x growing pre-roll = MONTHS (ext11 alone
+  = 117 segs; extrapolates to ~2-3 months per big clip).
+- FINISH + single-pass clip cut (recommended if finishing): one
+  decode + one minterpolate pass per clip, split/trim into the same
+  segments = O(n) and frame-exact by construction (no seeks at all -
+  strictly better than the current exactness argument). Same segment
+  outputs, concat unchanged. Cost = segment-proper work only:
+  ~288 x 25-40 min = ~6-8 days for the whole 4K tail. Implementation
+  gated per ROADMAP: benchmark first (2s slice), then swap the 4K
+  branch's per-segment cut for the single-pass; per-segment verify
+  (seg_ok) still gates each output.
+- FREEZE: stop now; the 16 done clips + ep1-3 finals stay deliverable.
+The non-4K tail (ESRGAN branch: _sm + magnific + ext02-09/15) has NO
+pre-roll waste and is unaffected by the choice.
+Also on the table (IDEAS.md): rented-GPU day for the max tier.
+ep3 dist: 4/4 pending the close-out decode (Task Scheduler PID 48288,
+v1.4.1 decoder-truth arbitration; expected exists+verified).
+
 ---
 
 # HANDOFF - 2026-12-02 - GREEN BUILD BUG FIXED, re-cut running (v1.3.3)
