@@ -59,6 +59,21 @@
   QC at 0.20-0.27. Always eyeball extracted frames (contact
   sheets) AND run solid-color filtergraph tests after any
   filter change.
+- Disk-full masquerades as code breakage (2026-12-04, cost ~13h):
+  M: hitting 0 bytes produced shutil CopyFile2 WinError 112 mid
+  atom-seed and an ffmpeg spinning 2.3h on a 0-byte output - both
+  looked like logic bugs to debug. When writes fail or stall, check
+  free space on the volume the path RESOLVES to (junctions!) before
+  touching code. Lossless recovery pattern: move the hot cache to
+  another physical disk by copy -> byte-exact verify -> junction
+  swap (see STORAGE.md 2026-12-04).
+- Container nb_frames is a CLAIM, not a count (2026-12-04): ep3's
+  header says 470132 but the file only decodes 470116 (encoder-tail
+  metadata summed across concat chunks). The old verify was
+  "frame-exact" against a lying header and failed a CORRECT dist
+  cut. Ground truth = decode count (lib.probe_real_frames);
+  dist_2gb.frames_agree settles disagreements lazily so the fast
+  path stays fast. Preserve what the source DECODES.
 - Git: media is ignored (plus regenerable QC output dirs); normal
   index commits since 2026-12-03 (the external index.lock holder
   era is over - `reset --mixed HEAD` verified no-op then).

@@ -1,5 +1,40 @@
 # CHANGELOG
 
+## 2026-12-04 - Storage split + dist frame truth (v1.4.0)
+
+- M: hit 0 bytes free mid-variant-render and the fallout looked like
+  code breakage (shutil CopyFile2 WinError 112 during atom seeding;
+  the _max1080 queue's ffmpeg spinning 2.3h on a 0-byte segment).
+  Root cause was one full volume. Recovery without deleting anything:
+  atom cache (12.8 GB) moved to `C:\hyperporn_variant_work\atoms`,
+  builds (19.5 GB) to `G:\hyperporn_variant_work\builds`, each as a
+  junction at the old path (copy -> byte-exact verify -> swap), 32.3
+  GB back to M:. STORAGE.md rewritten with the corrected guard rules.
+  Lesson filed in MEMORY.md: check free space on the RESOLVED volumes
+  first when writes fail or stall.
+- pipeline/dist_2gb.py frame-count arbitration: a container's
+  nb_frames can overstate reality (ep3: header 470132 vs 470116
+  decodable - encoder-tail metadata from chunk assembly), so the old
+  header-only verify failed a CORRECT 2GB cut. frames_agree() now
+  settles header/reality disagreements with a decode count
+  (lib.probe_real_frames, lazy - only when counts disagree); a
+  variant that really drops frames still fails (ep1/ep2 passed the
+  header path untouched).
+- tests: test_frames_agree_arbitrates_headers locks the arbitration
+  (10/10 green).
+- Re-entry proof: render_variants re-run after the crash resumed
+  w100e2 with the 3,070 seeded atoms intact (verify-skip), cut only
+  the missing atoms, and no-op'd w100 (fingerprints) - no rebuilds.
+
+## 2026-12-03 - Guard share-atom purge on verified source build (v1.3.9)
+
+- render_variants.py: the post-seed purge of the share source's atoms
+  (w100 after seeding w100e2) now only fires when the source's build
+  verified (share_ok threaded through run_variant/main). Purging after
+  a failed build destroys the retry fallback and forces a full re-cut
+  on the next run - an unattended-overnight risk. A failed source
+  keeps its atoms until it succeeds.
+
 ## 2026-12-03 - Orchestration hardening (v1.3.8)
 
 - Rate collapse root cause (240/h -> 1400-2500/h): CPU priority is NOT
