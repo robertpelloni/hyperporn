@@ -142,12 +142,19 @@ def main():
                     and lib.verify(bld, total):
                 lib.log(f"{tag}: build already verified ({total}f) - atoms consumed, skip cutting")
                 continue
+        # Build the work list up front (stem-order), then cut with a
+        # small worker pool. Each atom is an independent encode into its
+        # own file; the NVENC concurrency budget was tested empirically
+        # (3 sessions OK on this GTX 1060 - see CHANGELOG v1.3.8) and
+        # workers=2 keeps us inside it even with the _max1080 queue
+        # holding one. Threads, not processes: the work is subprocess-
+        # bound (GIL released during each ffmpeg call).
+        jobs = []
         for stem, atoms in grid.items():
             src = ret_root / tag / f"{stem}.mp4"
             if not src.exists():
                 lib.log(f"missing {tag}/{stem}.mp4 (run s01 first)")
                 continue
-            n_ok = n_skip = 0
             for idx, (start, end) in enumerate(atoms):
                 # Rate variants (every > 1): only every Nth beat dips,
                 # counted in WEAVE order. Off-beats get a flat mask
@@ -157,16 +164,36 @@ def main():
                 d = cfg["dip"]
                 if every > 1 and wpos.get((stem, idx), idx) % every != 0:
                     d = {**cfg["dip"], "floor": 1.0}
-                res = cut_atom(src, out_dir / stem / f"a{idx:05d}.mp4",
-                               start, end, cfg["fps"], enc, d, mdir)
+                jobs.append((stem, idx, src, out_dir / stem / f"a{idx:05d}.mp4",
+                             start, end, d))
+        # Pre-generate every mask SERIALLY before the pool starts:
+        # get_mask's cache has a read-then-write that two workers could
+        # race on the same key. After this loop workers only ever hit
+        # the exists() fast path.
+        for _, _, _, _, start, end, d in jobs:
+            if get_mask(end - start, d, mdir) is None:
+                lib.log(f"mask generation FAILED for {d}")
+                return 1
+
+        from concurrent.futures import ThreadPoolExecutor
+        def _cut(job):
+            stem, idx, src, dst, start, end, d = job
+            return stem, idx, cut_atom(src, dst, start, end,
+                                       cfg["fps"], enc, d, mdir)
+        per_stem = {}
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            for stem, idx, res in pool.map(_cut, jobs):
+                ok_s, skip_s = per_stem.get(stem, (0, 0))
                 if res == "skip":
-                    n_skip += 1
+                    skip_s += 1
                 elif res == "ok":
-                    n_ok += 1
+                    ok_s += 1
                 else:
                     lib.log(f"{tag} {stem} atom{idx}: {res}")
-                    break
-            lib.log(f"{tag} {stem}: ok={n_ok} skip={n_skip} of {len(atoms)}")
+                per_stem[stem] = (ok_s, skip_s)
+        for stem, (n_ok, n_skip) in per_stem.items():
+            lib.log(f"{tag} {stem}: ok={n_ok} skip={n_skip} "
+                    f"of {len(grid[stem])}")
     return 0
 
 
