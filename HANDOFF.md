@@ -50,6 +50,67 @@
 
 ---
 
+# HANDOFF ADDENDUM - 2026-12-04 17:20 - ALL VARIANTS DONE + QUEUE RESTARTED (v1.4.0)
+
+(Verified by pi session --C--Users-hyper-workspace-hyperporn--; the
+state below supersedes the 12-03 state above where they differ.)
+
+## DONE - all four builds frame-exact + QC'd (pipeline/qc/BUILD_QC_*.md)
+
+| Build | dip recipe | Size | Frames | Verdict |
+|---|---|---|---|---|
+| w50 (KEEPER) | width 0.5 | 10.47GB | 157700f (exact) | OK (user-picked) |
+| w100 | width 1.0, every 1 | 10.4GB | 157700f (exact) | OK |
+| w100e2 | width 1.0, every 2 | 10.11GB | 157700f (exact) | OK |
+| w75 | width 0.75 | 10.53GB | 157700f (exact) | OK |
+
+- Recipe stamps verified for all four (floor 0.188 center; width/every as named).
+- Share-purge guard worked as designed: w100 atoms survived until w100e2
+  seeded from them, then purged only after build verification.
+- Storage split holds (junctions verified healthy 17:12): atoms ->
+  C:\hyperporn_variant_work\atoms, builds -> G:\hyperporn_variant_work\builds.
+  Free: C: 43.7GB / G: 30.2GB / M: 32.3GB.
+- 10/10 tests pass (re-verified after the v1.4.0 arbitration change).
+
+## Running NOW
+1. _max1080 queue RESTARTED ~17:15 (PIDs 40028 python + 48292 ffmpeg,
+   by the muse/pi session's waiter). ~35 clips left of 53. Its log
+   (G:\hyperporn\upscale_max.log, UTF-16) writes only per segment
+   completion (~18 min cadence) - silence is normal, do NOT restart it.
+2. dist ep3 arbitration (PID 19552 + ffprobe 25056, since 15:19): still
+   decoding (6500s+ CPU at 17:15) - full decode-count settling header
+   470132 vs decodable 470116. Expected: the existing 1.71GB cut PASSES
+   (the header was lying) or a frame-exact re-encode. Verdict lands in
+   G:\hyperporn\pipeline\dist_2gb.log. No waiter attached - check that
+   log before assuming either outcome.
+
+## Dist cuts (G:\hyperporn\dist)
+build_2gb 1.85GB OK | ep1 1.95GB OK | ep2 1.94GB OK | ep3 1.71GB (arbitration pending)
+If the pick != w50 keeper: re-run dist_2gb for that build only.
+
+## NEXT: user eyeball session (only blocking item)
+Compare keeper w50 vs w75 vs w100 (WIDTH axis) vs w100e2 (RATE axis) +
+the 4 dist cuts; contact sheets + quads in pipeline/qc/ and
+pipeline/qc/variants/; record pick in AB_TEST.md (veto rule: quads first).
+
+## Then
+- User confirmation -> delete M:\hyperporn_green_builds_backup_20261202,
+  prune stale logs + the drifting ep3 .bak.
+- ROADMAP 'Definition of DONE' leftovers: episode acceptance/rebuild;
+  _max1080 finish-or-freeze.
+- Deferred until queue drains: _sm/_ai rename to neutral codes.
+
+## Session archaeology (why the 12-04 chaos)
+The 12:42 reboot killed every detached process mid-flight (w100e2 seed
+crashed on M: 0-bytes = WinError 112, which masqueraded as a code bug).
+Three harness sessions worked this since: opencode (storage split,
+v1.4.0 arbitration, docs), a muse/pi session (chain restart 15:17,
+queue-restart waiter 17:15), this pi session (verification + this
+addendum). No collisions - verify-skip + recipe-stamp guards made
+every restart idempotent.
+
+---
+
 # HANDOFF - 2026-12-02 - GREEN BUILD BUG FIXED, re-cut running (v1.3.3)
 
 ## State at handoff
