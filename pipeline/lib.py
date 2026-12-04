@@ -60,6 +60,25 @@ def probe(path):
             "dur": float(d["format"]["duration"])}
 
 
+def probe_real_frames(path):
+    """Decode-counted frames - ground truth.
+
+    A container's nb_frames header can overstate reality (ep3 dist run
+    2026-12-04: header claimed 470132 but the file only decodes 470116 -
+    encoder-tail metadata from chunk assembly). Any check that must be
+    right counts frames instead of trusting the header. Slow (full
+    decode), so call it lazily when header counts disagree."""
+    r = subprocess.run(
+        [str(FP), "-v", "error", "-count_frames",
+         "-select_streams", "v:0", "-show_entries",
+         "stream=nb_read_frames", "-of", "csv=p=0", str(path)],
+        capture_output=True, text=True)
+    try:
+        return int((r.stdout or "0").strip() or 0)
+    except ValueError:
+        return 0
+
+
 def free_gb(path=None):
     return shutil.disk_usage(path or WORK).free / 1e9
 

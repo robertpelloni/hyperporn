@@ -201,3 +201,45 @@ def test_mask_multiply_color():
         else:
             # white must stay neutral: equal channels
             assert max(R, G, B) - min(R, G, B) < 8, (R, G, B)
+
+
+def test_frames_agree_arbitrates_headers():
+    """Frame preservation is judged against the source's REAL decodable
+    count, not its container header.
+
+    Container nb_frames can overstate reality (ep3 dist run 2026-12-04:
+    header 470132 vs 470116 decodable - encoder-tail metadata from chunk
+    assembly), so when a cheap header check disagrees, dist_2gb settles
+    it with a decode count (lib.probe_real_frames). A variant that
+    preserves the real count is correct even if the header lies; a
+    variant that really lost frames must still fail."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "dist2gb", WORK / "pipeline" / "dist_2gb.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    import sys
+    sys.path.insert(0, str(WORK / "pipeline"))
+    import lib
+    FFB = WORK / "tools" / "ffmpeg-7.1.1-essentials_build" / "bin"
+    tmp = WORK / "pipeline" / "out" / "_masks"
+    tmp.mkdir(parents=True, exist_ok=True)
+    src = tmp / "_test_fa_src.mp4"
+    same = tmp / "_test_fa_same.mp4"
+    short = tmp / "_test_fa_short.mp4"
+    for p, frames in ((src, 30), (same, 30), (short, 15)):
+        subprocess.run([str(FFB / "ffmpeg.exe"), "-y", "-v", "error",
+                        "-f", "lavfi", "-i", "color=red:s=1920x1080:r=60:d=1",
+                        "-frames:v", str(frames), "-c:v", "libx264",
+                        "-preset", "ultrafast", "-qp", "0", str(p)],
+                       check=True, capture_output=True)
+    # ground truth: decode count, not header
+    assert lib.probe_real_frames(src) == 30
+    # agree path: header claim matches, no arbitration needed
+    assert m.frames_agree(same, src, 30) == (True, 30)
+    # lying/wrong claim: falls through to the decode count and passes
+    assert m.frames_agree(same, src, 40) == (True, 30)
+    assert m.frames_agree(same, src, 10) == (True, 30)
+    # a variant that really lost frames fails even when the header
+    # overstates - the ep3 failure mode, caught instead of shipped
+    assert m.frames_agree(short, src, 30) == (False, 30)

@@ -13,12 +13,15 @@ verified per file:
 
   1. size <= target (2 GB = 2e9 bytes - safely under both the decimal
      and GiB readings of a "2GB" upload limit)
-  2. frame count preserved (a distribution variant that drops frames
+  2. frame count preserved - against the source's REAL decodable
+     count, not just its container header (headers can overstate;
+     see frames_agree) (a distribution variant that drops frames
      is a different video, not a smaller one)
 
 Quality is audited, not assumed: VMAF of the variant against its
-source on sampled windows writes into dist/DIST_2GB.md so the
-2GB tradeoff is a number the user can look at, not a surprise.
+source on sampled windows is logged in dist_2gb.log (VMAF is
+optional; it degrades to n/a when libvmaf is absent) so the 2GB
+tradeoff is a number the user can look at, not a surprise.
 
 Bitrate budget: target_bits * 0.99 for muxing overhead, minus the
 audio track (AAC 128k when the source has audio - distribution-grade,
@@ -94,12 +97,28 @@ def encode_pass(src, dst, vbps, audio_kbps, has_audio, frames):
     return lib.run(cmd)
 
 
-def dist_verified(dst, src_info, target):
-    """Size under target AND frames preserved."""
+def dist_verified(dst, src, src_info, target):
+    """Size under target AND frames preserved (see frames_agree)."""
     if not dst.exists():
         return False
-    return (dst.stat().st_size <= target
-            and lib.verify(dst, src_info["frames"]))
+    if dst.stat().st_size > target:
+        return False
+    ok, _ = frames_agree(dst, src, src_info["frames"])
+    return ok
+
+
+def frames_agree(dst, src, want):
+    """True if dst preserves the source's frame count.
+
+    `want` is the source's header count (cheap). When dst disagrees
+    with it, settle the dispute with a decode count of the source -
+    container metadata can overstate reality (ep3 2026-12-04: header
+    470132 vs 470116 decodable), and a distribution variant must
+    preserve what the source actually decodes. Returns (ok, count)."""
+    if lib.verify(dst, want):
+        return True, want
+    real = lib.probe_real_frames(src)
+    return lib.verify(dst, real), real
 
 
 def vmaf_spot(src, dst, dur_s):
@@ -145,7 +164,7 @@ def run_one(src):
     dst = dist / f"{src.stem}_2gb.mp4"
     info = lib.probe(src)
     has_audio = probe_streams(src)
-    if dist_verified(dst, info, TARGET_BYTES):
+    if dist_verified(dst, src, info, TARGET_BYTES):
         w(f"{src.name}: exists+verified ({dst.stat().st_size/1e9:.2f}GB), skip")
         return True
     vbps = video_bitrate(info["dur"], TARGET_BYTES,
@@ -163,9 +182,14 @@ def run_one(src):
           f"({size/TARGET_BYTES*100:.1f}% of target) "
           f"in {(time.time()-t0)/60:.0f} min")
         if size <= TARGET_BYTES:
-            if not lib.verify(dst, info["frames"]):
-                w("  FRAME COUNT MISMATCH - fail")
+            ok, real = frames_agree(dst, src, info["frames"])
+            if not ok:
+                w(f"  FRAME COUNT MISMATCH - fail (src decodes {real}, "
+                  f"header said {info['frames']})")
                 return False
+            if real != info["frames"]:
+                w(f"  note: src header said {info['frames']} frames but "
+                  f"decodes {real}; variant preserves the real count")
             score = vmaf_spot(src, dst, info["dur"])
             w(f"  vmaf spot: {score:.1f}" if score else "  vmaf: n/a")
             w(f"{src.name}: OK -> {dst}")
