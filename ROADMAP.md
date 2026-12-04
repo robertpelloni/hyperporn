@@ -30,8 +30,12 @@ starts without a benchmark + A/B gate (AB_TEST.md).
 1. User picks/blends among keeper + dip variants (w50/w100/w100e2/w75) once
    render_variants.py finishes - record pick in AB_TEST.md (veto rule: quads first)
 2. Finish or freeze the _max1080 queue (tail: drip1/ext05/ext06/pool-B; or one rented-GPU day - IDEAS.md)
-3. 2GB distribution variants ship after (1) so the dist cuts use the chosen recipe
-   (dist_2gb.py ready; episodes ~1.7-1.9 Mbps at 2GB - accepted tradeoff or raise target)
+3. 2GB distribution variants: 3/4 SHIPPED 2026-12-04 (keeper build_2gb +
+   ep1 + ep2 in G:\hyperporn\dist, each frame-verified + size-targeted);
+   ep3's cut is correct but was failed by a lying container header
+   (470132 claimed vs 470116 decodable) - frame arbitration landed
+   (v1.4.0) and is settling it. If (1) picks a different recipe,
+   re-run dist_2gb for the chosen build only
 4. Optional episode remasters from the max library; optional strobe-free variants (mask-depth flag)
 5. Manifest-driven single pipeline + content-addressed stage cache (ChatGPT #2/#3) - partially done (run_all fingerprints + recipe stamps)
 6. Git lock resolution when the external holder releases (resync main index)
