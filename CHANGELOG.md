@@ -1,5 +1,29 @@
 # CHANGELOG
 
+## 2026-12-03 - Orchestration hardening (v1.3.8)
+
+- Rate collapse root cause (240/h -> 1400-2500/h): CPU priority is NOT
+  I/O arbitration + workstation contention (Ableton/node/Tabby held
+  9+ cores). Active deliverable runs Normal; background grinders stay
+  BelowNormal. Diagnosis recipe in MEMORY.md.
+- pipeline/ps_hold.py: verified suspend/resume (NtSuspendProcess +
+  CPU-delta proof). PowerShell's Suspend-Process is absent in this
+  build and its silent failure previously printed "suspended" while
+  the queue kept running.
+- pipeline/after_pid.py: fail-safe watchdog rewrite. Launch requires
+  2 consecutive "gone" readings; a probe timeout/crash now means
+  "keep waiting", never "launch". Previously a crashed probe killed a
+  watcher, the next watcher saw its PID vanish and fired a queue
+  resume while renders were still running.
+- pipeline/dist_then_resume.py: post-render sequence in ONE process
+  (dist_2gb -> queue resume, resume unconditional). No watcher
+  watching a watcher - the two-watcher cascade was the bug above.
+- pipeline/steps/s04_atoms.py: parallel atom cutting (2 workers,
+  ThreadPoolExecutor). Masks pre-generated serially to remove the
+  cache write race. NVENC 3-session budget tested empirically first
+  (3 parallel encodes OK on GTX 1060). Note: a chain restart pays a
+  verify-tax (~0.4s/atom re-verify of existing atoms before cutting).
+
 ## 2026-12-03 - Dip-variant full renders (v1.3.7)
 
 - pipeline/render_variants.py: full-length comparison renders of the
