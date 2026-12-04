@@ -47,3 +47,26 @@ speeds[]) and every build is recipe-stamped, so re-picks are safe.
 Veto rule (same spirit as the tier gate above): any future dip or
 speed change gets a quad render first, then a keeper re-pick -
 no rebuilding on extrapolation alone.
+
+## Real-build confirmation quad (2026-12-04)
+
+The 12-03 pick above was made from SYNTHETIC tiles (dip_variants.py).
+Now that all four full-length builds exist (w50 keeper / w75 / w100 /
+w100e2, all 157700f frame-exact), pipeline/qc/build_quad.py renders
+the same 2x2 comparison from the REAL builds - same window in every
+tile (shared weave plan = same content; the dip is the only
+variable):
+
+- pipeline/qc/variants/builds_quad_1080p.mp4 - 30s at full speed
+- pipeline/qc/variants/builds_quad_slowmo.mp4 - 4s at 0.25x (the
+  width axis is a blink at full speed; slow-mo makes 13f vs 6f of
+  dark visible)
+
+Self-check PASS (60fps tile sampling; fixed an aliased-at-2fps bug):
+pulses w50/w75/w100 ~equal (~70 beats) and w100e2 = half (38) - rate
+axis; dark duty 0.343 < 0.421 < 0.474 for w50 < w75 < w100 - width
+axis. Tiles proven labeled correctly.
+
+The keeper pick stands UNCHANGED until the user eyeballs these and
+rules (quads-first veto). If the pick moves to another recipe (or a
+blend), re-run dist_2gb for the chosen build only.
