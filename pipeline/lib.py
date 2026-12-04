@@ -5,6 +5,7 @@ scripts in pipeline/steps/ contain only orchestration and docs.
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import time
@@ -39,7 +40,10 @@ def load_config():
     # HPN_CONFIG env override: variant renders run the whole chain
     # against an alternate config without thrashing config.json
     p = Path(os.environ.get("HPN_CONFIG", PIPE / "config.json"))
-    cfg = json.loads(p.read_text(encoding="utf-8"))
+    try:
+        cfg = json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        raise ValueError(f"config unreadable or invalid: {p}") from e
     cfg["fps"] = 60.0
     return cfg
 
@@ -51,13 +55,26 @@ def probe(path):
          "stream=codec_type,width,height,avg_frame_rate,nb_frames",
          "-show_entries", "format=duration", "-of", "json", str(path)],
         capture_output=True, text=True)
-    d = json.loads(r.stdout)
-    v = next(s for s in d["streams"] if s["codec_type"] == "video")
+    try:
+        d = json.loads(r.stdout)
+        v = next(s for s in d["streams"] if s["codec_type"] == "video")
+    except (ValueError, KeyError, StopIteration) as e:
+        raise ValueError(f"probe failed: {path}") from e
     num, _, den = v["avg_frame_rate"].partition("/")
     rate = float(num) / float(den or 1) if float(den or 1) else 0.0
     return {"w": v["width"], "h": v["height"], "fps": rate,
             "frames": int(v.get("nb_frames") or 0),
             "dur": float(d["format"]["duration"])}
+
+
+_FRAMECOUNT_CACHE = Path(__file__).resolve().parent / "out" /     "_framecount_cache.json"
+
+
+def _framecount_cache_load():
+    try:
+        return json.loads(_FRAMECOUNT_CACHE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
 
 
 def probe_real_frames(path):
@@ -66,17 +83,46 @@ def probe_real_frames(path):
     A container's nb_frames header can overstate reality (ep3 dist run
     2026-12-04: header claimed 470132 but the file only decodes 470116 -
     encoder-tail metadata from chunk assembly). Any check that must be
-    right counts frames instead of trusting the header. Slow (full
-    decode), so call it lazily when header counts disagree."""
-    r = subprocess.run(
-        [str(FP), "-v", "error", "-count_frames",
-         "-select_streams", "v:0", "-show_entries",
-         "stream=nb_read_frames", "-of", "csv=p=0", str(path)],
-        capture_output=True, text=True)
+    right counts frames instead of trusting the header.
+
+    Counted through the DECODER (ffmpeg -f null), not ffprobe
+    -count_frames: the two disagree on chunk-assembled files (ep3 tail
+    window measured 2026-12-04: ffprobe said 657 frames where the
+    decoder emitted 615 over the same 11 s) and "what the source
+    actually decodes" is what a player's decoder emits - dist
+    verification must judge by the same truth it is preserving.
+
+    Slow (full decode), so results are cached by (path, mtime, size);
+    the ep3 arbitration paid for three full decodes before the cache
+    existed. Cache misses only; a zero result is never cached."""
+    p = Path(path)
     try:
-        return int((r.stdout or "0").strip() or 0)
-    except ValueError:
+        st = p.stat()
+        key = f"{p.resolve()}|{st.st_mtime_ns}|{st.st_size}"
+    except OSError:
         return 0
+    cache = _framecount_cache_load()
+    if key in cache:
+        try:
+            return int(cache[key])
+        except (TypeError, ValueError):
+            pass  # corrupt cache entry: fall through to a fresh count
+    r = subprocess.run(
+        [str(FF), "-hide_banner", "-i", str(p),
+         "-map", "0:v:0", "-f", "null", "-"],
+        capture_output=True, text=True)
+    counts = re.findall(r"frame=\s*(\d+)", r.stderr or "")
+    n = int(counts[-1]) if counts else 0
+    if n > 0:
+        cache[key] = n
+        try:
+            _FRAMECOUNT_CACHE.parent.mkdir(parents=True, exist_ok=True)
+            tmp = _FRAMECOUNT_CACHE.with_suffix(".tmp")
+            tmp.write_text(json.dumps(cache), encoding="utf-8")
+            os.replace(tmp, _FRAMECOUNT_CACHE)   # atomic
+        except OSError:
+            pass
+    return n
 
 
 def free_gb(path=None):
