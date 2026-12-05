@@ -1,20 +1,25 @@
 # TODO
 
-- IN FLIGHT (2026-12-04 15:18 restart after the machine rebooted at
-  12:42 and killed every detached process):
-  1. render_variants.py (PID 668, detached): resumed w100e2 (4,612/6,140
-     atoms kept by verify-skip) -> then w75. Watcher attached.
-  2. dist_2gb.py ep3 only (PID 19552, BelowNormal): frame-count
-     arbitration decides whether the existing 1.71GB cut is correct
-     (ep3's container header overstates its decodable frames) or
-     needs a re-encode. build_2gb + ep1 + ep2 already OK in G:\hyperporn\dist.
-  3. THEN restart the _max1080 queue (it is NOT running): from
-     G:\hyperporn, C:\Python315\python.exe upscale_max.py (resumable,
-     verify-skips done clips). Queue writes M: so it waits for the
-     variant chain - simultaneous runs collapsed throughput on M:
-     contention once already (2026-12-03).
-  Then: user eyeballs 5 renders (w50 keeper + 3 variants + dist cuts)
-  and picks/blends -> update AB_TEST.md.
+- IN FLIGHT (2026-12-04 21:51): _max1080 queue running under the
+  schtasks task `hyperporn-queue` (service parent = survives process
+  cleanup; log upscale_max_sp_20261204.log) with v1.5.0's single-pass
+  muxer cut. ext13 re-cuts all 30 segments in ONE pass (~2.5-3h vs the
+  old per-segment path's ~52h - it re-decoded every segment's pre-roll);
+  remaining 4K direct clips (ext10 410s, ext11, ext14, ext01) get the
+  same fast path, 720p clips keep the ESRGAN branch. ~35 clips left of
+  53 (long tail drip1/ext05/ext06/pool-B). Do NOT move _sm/_ai sources
+  mid-run. M: writes are uncontested now (variant chain finished).
+- DONE (2026-12-04 evening): dist_2gb ep3 settled - frame-count
+  arbitration confirms the 1.71GB cut preserves ep3's REAL decodable
+  count (header 470132 vs 470116 decodable). dist/ complete: build_2gb
+  + ep1 + ep2 + ep3_2gb (19:17). All four variant renders done + QC'd
+  (builds: 1.15x_bpm140_w50 keeper + w75 + w100 + w100e2;
+  qc/BUILD_QC_w75.md, qc/BUILD_QC_w100.md). v1.5.0 landed with 11/11
+  tests (single-pass regression test locks the fps_mode passthrough
+  gotcha); post-sweep reconcile: intermediates/poolA_parts5 (was
+  sissy_parts5) so rebuild_v8_smtrims.py's paths match disk.
+- THEN (user): eyeball 5 renders (w50 keeper + 3 variants + dist cuts)
+  and pick/blend -> update AB_TEST.md.
 - DONE (2026-12-04): storage split after M: filled mid-render - atoms
   cache now junctions to C:\hyperporn_variant_work\atoms, builds to
   G:\hyperporn_variant_work\builds (32.3 GB returned to M:, nothing
@@ -29,9 +34,6 @@
   then: delete M:\hyperporn_green_builds_backup_20261202 (green-bug
   evidence, superseded) + consider the ROADMAP 'Definition of DONE'
   leftovers (episode acceptance/rebuild choice; _max1080 finish-or-freeze).
-- _max1080 queue (NOT running since the 12:42 reboot - restart per
-  IN FLIGHT (3) above): resumable, ~35 clips left of 53 (long tail
-  drip1/ext05/ext06/pool-B). Do NOT move _sm/_ai sources mid-run.
 - Awaiting user: logo/intro timestamps spotted in episodes (targeted trim + episode rebuild);
   decision on rented-GPU day vs finishing the max queue locally; roast continuation if wanted.
 - When .git/index.lock clears (external holder): DONE 2026-12-03 -
