@@ -14,7 +14,6 @@ same 20.062s window of _ai/ext10.mp4):
 
 Run via Task Scheduler (harness reaps tool-spawned trees ~4 min).
 """
-import json
 import subprocess
 import time
 from pathlib import Path
