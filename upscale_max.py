@@ -46,6 +46,13 @@ MI = "minterpolate=fps=60:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1"
 # ext* pool stays untouched.
 SHADOW_FIX = {"csd1", "sm4", "bcst", "smb1", "smb3", "uys", "sm8",
               "cw", "wct", "bost2", "sm9", "bost", "scds"}
+# The AI/ext pool gets the same fix (user 2026-12-05: the AI/ext "glow
+# blacks look like they are lighter then they should be and different" ->
+# apply the SM side's shadow black-balance fix there too). Auto-discovered
+# so poolB_src and future drops need no list edit; locked in sync with
+# pipeline/qc/shadow_fix.py.SHADOW_FIX_AI by test_shadow_fix_neutralizes_darks.
+SHADOW_FIX_AI = {p.stem for p in (WORK / "_ai").glob("*.mp4")}
+SHADOW_STEMS = SHADOW_FIX | SHADOW_FIX_AI
 SHADOW_FC = ("geq=lum_expr='lum(X,Y)':"
              "cb_expr='128+(cb(X,Y)-128)*clip((lum(X*2,Y*2)-31)/47,0,1)':"
              "cr_expr='128+(cr(X,Y)-128)*clip((lum(X*2,Y*2)-31)/47,0,1)'")
@@ -176,7 +183,7 @@ def singlepass_cut(src, info, bounds, clip_work):
     tmp.mkdir(parents=True, exist_ok=True)
     cmd = [str(FF), "-y", "-hide_banner", "-loglevel", "error",
            "-i", str(src), "-t", f"{info['dur']:.3f}",
-           "-vf", chain_vf(info["fps"], src.stem in SHADOW_FIX),
+           "-vf", chain_vf(info["fps"], src.stem in SHADOW_STEMS),
            "-an", "-c:v", "h264_nvenc", "-preset", "p5",
            "-rc", "vbr", "-cq", "18", "-b:v", "0",
            "-fps_mode", "passthrough",
@@ -233,7 +240,7 @@ def run_clip(src, dst, info, clip_work):
             # on this source (592/600 per segment, ext12 FAIL 2026-11-30);
             # output seek counts exact (verified seg@100s: 600 vs 592).
             r = enc_seg(["-i", str(src), "-ss", f"{start:.3f}", "-t", f"{seg_dur:.3f}"],
-                        info["fps"], seg_dur, seg, src.stem in SHADOW_FIX)
+                        info["fps"], seg_dur, seg, src.stem in SHADOW_STEMS)
             if r.returncode != 0 or not seg_ok(seg, round(seg_dur * 60)):
                 log(f"seg FAIL {src.name} {si} {(r.stderr or '')[-200:]}")
                 return False
@@ -263,7 +270,7 @@ def run_clip(src, dst, info, clip_work):
         if r.returncode != 0 or up != src_frames or src_frames == 0:
             log(f"esrgan FAIL {src.name} seg{si} {up}/{src_frames}"); return False
         r = enc_seg(["-framerate", f"{info['fps']:.6f}", "-i", str(fout / "f%05d.png")],
-                    info["fps"], seg_dur, seg, src.stem in SHADOW_FIX)
+                    info["fps"], seg_dur, seg, src.stem in SHADOW_STEMS)
         shutil.rmtree(fin, ignore_errors=True)
         shutil.rmtree(fout, ignore_errors=True)
         if r.returncode != 0 or not seg_ok(seg, round(seg_dur * 60)):

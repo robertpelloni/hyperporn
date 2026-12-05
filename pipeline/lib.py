@@ -196,25 +196,39 @@ def weave(grid, stems_a, stems_b):
     Single source of truth for build order. s04 needs it too: rate
     variants (dip every Nth beat) must count parity in WEAVE order -
     the interleave means per-clip indices can't decide which beats dip.
+
+    1:1 alternation runs the WHOLE build: the shorter pool CYCLES
+    (restarts) until the longer pool is consumed exactly once, so the
+    overlap effect never dies mid-build (user 2026-12-05: "Cycle the AI
+    pool"). A repeated (stem, idx) atom is cut once and listed twice in
+    concat.txt; repeats are spaced 2*pool_len weave positions apart (an
+    even number), so period-2 dip selection (every=2) sees the same
+    parity at every occurrence - no mask conflict for shared atoms.
+    Total = 2 * max(|A|, |B|).
     """
-    ia = ib = 0
-    pa = pb = 0
+    na = sum(len(grid[s]) for s in stems_a)
+    nb = sum(len(grid[s]) for s in stems_b)
+    if na == 0 or nb == 0:
+        raise ValueError(f"weave needs both pools non-empty: |A|={na} |B|={nb}")
+    ia = ib = pa = pb = 0
     out = []
-    while ia < len(stems_a) or ib < len(stems_b):
-        if ia < len(stems_a):
-            s = stems_a[ia]
-            out.append([s, pa, *grid[s][pa]])
-            pa += 1
-            if pa >= len(grid[s]):
-                ia += 1
-                pa = 0
-        if ib < len(stems_b):
-            s = stems_b[ib]
-            out.append([s, pb, *grid[s][pb]])
-            pb += 1
-            if pb >= len(grid[s]):
-                ib += 1
-                pb = 0
+    for _ in range(max(na, nb)):
+        s = stems_a[ia]
+        out.append([s, pa, *grid[s][pa]])
+        pa += 1
+        if pa >= len(grid[s]):
+            ia += 1
+            pa = 0
+            if ia >= len(stems_a):
+                ia = 0  # shorter pool restarts; the longer never wraps
+        s = stems_b[ib]
+        out.append([s, pb, *grid[s][pb]])
+        pb += 1
+        if pb >= len(grid[s]):
+            ib += 1
+            pb = 0
+            if ib >= len(stems_b):
+                ib = 0
     return out
 
 

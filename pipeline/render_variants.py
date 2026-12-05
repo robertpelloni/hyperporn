@@ -47,8 +47,13 @@ VARIANTS = {
     "w100": ({"width": 1.0, "every": 1}, None),
     "w100e2": ({"width": 1.0, "every": 2}, "w100"),
     "w75": ({"width": 0.75, "every": 1}, None),
+    "w50": ({"width": 0.5, "every": 1}, None),
 }
-ORDER = ["w100", "w100e2", "w75"]
+ORDER = ["w100", "w100e2", "w50"]
+# User 2026-12-05: rebuild w50/w100/w100e2 at 1.00x and 1.05x (w75 was
+# the 1.15x deliverable). The beatgrid is 140 BPM at EVERY speed (25.68f
+# beats at 60 fps), so one tempo-locked bed serves every build.
+SPEEDS = [1.0, 1.05]
 
 LOG = lib.PIPE / "render_variants.log"
 
@@ -60,7 +65,7 @@ def w(msg):
         f.write(line + "\n")
 
 
-def cfg_for(label):
+def cfg_for(label, speed=None):
     """Base config + this variant's dip overrides. config.json is never
     mutated; the recipe stamp in each build documents settings
     permanently, and out_key keeps the dirs disjoint.
@@ -71,6 +76,8 @@ def cfg_for(label):
     same "verified build makes atoms disposable" semantics as s05.
     """
     cfg = json.loads((lib.PIPE / "config.json").read_text(encoding="utf-8"))
+    if speed is not None:
+        cfg["speeds"] = [float(speed)]
     cfg["dip"].update(VARIANTS[label][0])
     if any(share == label for _, share in VARIANTS.values() if share):
         cfg["purge_atoms_after_build"] = False
@@ -80,7 +87,7 @@ def cfg_for(label):
 def variant_cfg_file(label, cfg):
     vdir = lib.PIPE / "out" / "variant_cfgs"
     vdir.mkdir(parents=True, exist_ok=True)
-    p = vdir / f"cfg_{label}.json"
+    p = vdir / f"cfg_{cfg['speeds'][0]:g}x_{label}.json"
     p.write_text(json.dumps(cfg, indent=1), encoding="utf-8")
     return p
 
@@ -98,7 +105,7 @@ def weave_seq(cfg, tag):
     return lib.weave(grid, sa, sb)
 
 
-def seed_dipped(tag, from_label, to_label):
+def seed_dipped(tag, from_label, to_label, speed=None):
     """Copy the atoms the rate variant DIPS from the full variant.
 
     Byte-identical by construction (same source/frames/mask/encoder;
@@ -106,8 +113,8 @@ def seed_dipped(tag, from_label, to_label):
     them as already cut. Parity is weave-order: only positions divisible
     by `every` dip; the rest are cut fresh with flat masks.
     """
-    cfg_to = cfg_for(to_label)
-    cfg_from = cfg_for(from_label)
+    cfg_to = cfg_for(to_label, speed)
+    cfg_from = cfg_for(from_label, speed)
     every = int(cfg_to["dip"].get("every", 1))
     if every <= 1:
         return 0, 0
@@ -127,14 +134,14 @@ def seed_dipped(tag, from_label, to_label):
     return n, len(seq)
 
 
-def run_variant(label, share_ok=False):
-    cfg = cfg_for(label)
+def run_variant(label, speed=None, share_ok=False):
+    cfg = cfg_for(label, speed)
     cfgp = variant_cfg_file(label, cfg)
     tag = f"{cfg['speeds'][0]:g}x"
     w(f"=== {label}: dip={cfg['dip']} -> {lib.out_key(cfg, tag)}")
     share_from = VARIANTS[label][1]
     if share_from:
-        n, total = seed_dipped(tag, share_from, label)
+        n, total = seed_dipped(tag, share_from, label, speed)
         w(f"    seeded {n}/{total} dipped atoms from {share_from}")
         # seeding done - the source's atoms are disposable now, but
         # ONLY if its build verified (share_ok). Purging after a failed
@@ -143,7 +150,7 @@ def run_variant(label, share_ok=False):
         # (Seeding itself is safe either way: s04's verify-skip re-cuts
         # any atom that is missing or corrupt.)
         src_dir = lib.WORK / cfg["paths"]["atoms"] / \
-            lib.out_key(cfg_for(share_from), tag)
+            lib.out_key(cfg_for(share_from, speed), tag)
         if src_dir.exists():
             if share_ok:
                 shutil.rmtree(src_dir)
@@ -163,14 +170,68 @@ def run_variant(label, share_ok=False):
     return r.returncode == 0
 
 
+def _dur(path):
+    """Container duration in seconds (ffprobe; header claim is fine for
+    mux bookkeeping - frame-exactness lives in s04/s05)."""
+    fp = lib.WORK / "tools" / "ffmpeg-7.1.1-essentials_build" / "bin" / \
+        "ffprobe.exe"
+    r = subprocess.run([str(fp), "-v", "error", "-show_entries",
+                        "format=duration", "-of", "csv=p=0", str(path)],
+                       capture_output=True, text=True)
+    try:
+        return float(r.stdout.strip())
+    except ValueError:
+        return 0.0
+
+
+def mux_bed(label, speed=None):
+    """Give the build its tempo-locked 140 BPM psytrance bed (user
+    2026-12-05: "each build has a bed at 140 that the music builds on").
+    The bed (pipeline/bed_lock.py) loops at bar lines with 1 ms edge
+    fades - click-free - and the build video is stream-copied, so
+    build.mp4 stays pristine and build_140bed.mp4 is the deliverable."""
+    cfg = cfg_for(label, speed)
+    tag = f"{cfg['speeds'][0]:g}x"
+    bdir = lib.WORK / cfg["paths"]["builds"] / lib.out_key(cfg, tag)
+    src = bdir / "build.mp4"
+    bed = lib.WORK / "pipeline" / "out" / "beds" / "bed140.wav"
+    dst = bdir / "build_140bed.mp4"
+    if not src.exists() or not bed.exists():
+        w(f"    bed: missing {src.name if not src.exists() else bed.name}")
+        return False
+    dur = _dur(src)
+    if dur <= 0:
+        w(f"    bed: no duration for {src.name}")
+        return False
+    ff = lib.WORK / "tools" / "ffmpeg-7.1.1-essentials_build" / "bin" / \
+        "ffmpeg.exe"
+    r = subprocess.run(
+        [str(ff), "-y", "-v", "error", "-i", str(src),
+         "-stream_loop", "-1", "-i", str(bed),
+         "-map", "0:v", "-map", "1:a", "-t", f"{dur:.3f}",
+         "-c:v", "copy", "-c:a", "aac", "-b:a", "256k",
+         "-movflags", "+faststart", str(dst)],
+        capture_output=True, text=True)
+    if r.returncode != 0 or not dst.exists():
+        w(f"    bed: FAIL {(r.stderr or '')[-160:]}")
+        return False
+    w(f"    bed: OK -> {dst.name} ({dur/60:.1f} min, 140 BPM loop)")
+    return True
+
+
 def main():
     results = {}
     ok = {}
-    for label in ORDER:
-        share_from = VARIANTS[label][1]
-        results[label] = run_variant(label, share_ok=bool(share_from)
-                                     and ok.get(share_from, False))
-        ok[label] = results[label]
+    for speed in SPEEDS:
+        for label in ORDER:
+            share_from = VARIANTS[label][1]
+            key = f"{speed:g}x_{label}"
+            good = run_variant(label, speed,
+                               share_ok=bool(share_from)
+                               and ok.get(f"{speed:g}x_{share_from}", False))
+            results[key] = ok[key] = good
+            if good:
+                mux_bed(label, speed)
     w("variants: " + ", ".join(f"{k}={'OK' if v else 'FAIL'}"
                                for k, v in results.items()))
     # summary table from the per-variant QC reports

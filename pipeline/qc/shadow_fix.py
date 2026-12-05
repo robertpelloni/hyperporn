@@ -32,9 +32,16 @@ OUT = WORK / "_shadowfix"
 # Worst offenders by dark-region tint severity: the 10 stems with red
 # dominance R >= 2.5x mean(G,B), plus the blue/purple trio (sm9, bost,
 # scds - same defect, non-red hue) added on user request 2026-12-05.
-# The mild ~1.6x ext* pool stays untouched.
+# The mild ~1.6x ext* pool originally stayed untouched; the user asked
+# for the same fix there too (2026-12-05: the AI/ext "glow blacks look
+# like they are lighter then they should be and different" -> apply the
+# same shadow black-balance fix used on the SM side). SHADOW_FIX_AI is
+# auto-discovered so poolB_src and future drops need no list edit; it is
+# locked in sync with upscale_max.SHADOW_FIX_AI by
+# test_shadow_fix_neutralizes_darks.
 SHADOW_FIX = ["csd1", "sm4", "bcst", "smb1", "smb3", "uys", "sm8",
               "cw", "wct", "bost2", "sm9", "bost", "scds"]
+SHADOW_FIX_AI = sorted(p.stem for p in (WORK / "_ai").glob("*.mp4"))
 
 SHADOW_FC = ("geq=lum_expr='lum(X,Y)':"
              "cb_expr='128+(cb(X,Y)-128)*clip((lum(X*2,Y*2)-31)/47,0,1)':"
@@ -56,6 +63,9 @@ def fix_clip(stem):
         return False
     OUT.mkdir(exist_ok=True)
     dst = OUT / f"{stem}.mp4"
+    if dst.exists() and dst.stat().st_mtime >= src.stat().st_mtime:
+        print(f"{stem}: exists (fresh) -> {dst.name}", flush=True)
+        return True
     cmd = [str(FF), "-y", "-v", "error", "-i", str(src),
            "-vf", f"format=yuv420p,{SHADOW_FC}",
            "-c:v", "libx264", "-crf", "16", "-preset", "medium",
@@ -70,9 +80,9 @@ def fix_clip(stem):
 
 
 def main():
-    stems = sys.argv[1:] or SHADOW_FIX
-    ok = all(fix_clip(s) for s in stems)
-    return 0 if ok else 1
+    stems = sys.argv[1:] or (SHADOW_FIX + SHADOW_FIX_AI)
+    results = [fix_clip(s) for s in stems]   # never short-circuit
+    return 0 if all(results) else 1
 
 
 if __name__ == "__main__":

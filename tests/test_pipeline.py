@@ -282,6 +282,7 @@ def test_shadow_fix_neutralizes_darks():
     sfix = _load_module("shadow_fix", WORK / "pipeline" / "qc" / "shadow_fix.py")
     assert upmax.SHADOW_FC == sfix.SHADOW_FC, "SHADOW_FC drift"
     assert upmax.SHADOW_FIX == set(sfix.SHADOW_FIX), "SHADOW_FIX drift"
+    assert upmax.SHADOW_FIX_AI == set(sfix.SHADOW_FIX_AI), "SHADOW_FIX_AI drift"
     FFB = WORK / "tools" / "ffmpeg-7.1.1-essentials_build" / "bin"
     tmp = WORK / "pipeline" / "out" / "_masks" / "_test_sf"
     if tmp.exists():
@@ -323,3 +324,30 @@ def test_shadow_fix_neutralizes_darks():
     bot = region_mean(32, 64)   # bright red -> must stay red
     assert max(top) - min(top) < 8, f"darks not neutral: {top}"
     assert bot[0] > 2 * max(bot[1], bot[2]), f"midtone lost red: {bot}"
+
+
+def test_weave_cycles_shorter_pool():
+    """The shorter pool restarts so 1:1 alternation never dies mid-build
+    (user 2026-12-05 "Cycle the AI pool"): total = 2 * max(|A|, |B|), the
+    longer pool's atoms appear exactly once, and repeats of the shorter
+    pool keep EVEN weave spacing - period-2 dip parity (every=2) sees the
+    same parity at every occurrence, so one shared atom file (cut once,
+    listed twice in concat) serves both slots. s04 enumerates the GRID
+    (unique atoms), s05 lists the seq (with repeats)."""
+    lib = _load_module("lib", WORK / "pipeline" / "lib.py")
+    grid = {"a1": [[0, 1], [1, 2], [2, 3]], "b1": [[0, 1]]}
+    plan = lib.weave(grid, ["a1"], ["b1"])
+    assert len(plan) == 6  # 2 * max(3, 1)
+    assert [e[0] for e in plan] == ["a1", "b1"] * 3
+    # longer pool: each (stem, idx) exactly once
+    assert sorted(e[1] for e in plan if e[0] == "a1") == [0, 1, 2]
+    # shorter pool: idx 0 repeats at even weave spacing (parity-safe)
+    assert all(e[1] == 0 for e in plan if e[0] == "b1")
+    pos = [i for i, e in enumerate(plan) if e[0] == "b1"]
+    assert [pos[i + 1] - pos[i] for i in range(len(pos) - 1)] == [2, 2]
+    # an empty pool is a hard error (a single-side "weave" is never valid)
+    try:
+        lib.weave(grid, ["a1"], [])
+        raise RuntimeError("weave accepted an empty pool")
+    except ValueError:
+        pass
