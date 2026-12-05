@@ -40,11 +40,12 @@ MI = "minterpolate=fps=60:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1"
 # below stored luma 31 (= full-range Y'18), full chroma above ~78. The
 # chroma expressions run at quarter-res so the filter is cheap. Keep the
 # string identical to pipeline/qc/shadow_fix.py.SHADOW_FC (locked by
-# test_shadow_fix_neutralizes_darks). Deliberately scoped to stems with
-# dark-region R >= 2.5x mean(G,B); the mild ext* pool and the blue/purple
-# cases (sm9, bost, scds) are out of scope per user 2026-12-05.
-SHADOW_FIX = {"csd1", "sm4", "bcst", "smb1", "smb3",
-              "uys", "sm8", "cw", "wct", "bost2"}
+# test_shadow_fix_neutralizes_darks). Scoped to the worst dark-tint
+# offenders: stems with dark-region R >= 2.5x mean(G,B) plus the
+# blue/purple trio (sm9, bost, scds) per user 2026-12-05; the mild
+# ext* pool stays untouched.
+SHADOW_FIX = {"csd1", "sm4", "bcst", "smb1", "smb3", "uys", "sm8",
+              "cw", "wct", "bost2", "sm9", "bost", "scds"}
 SHADOW_FC = ("geq=lum_expr='lum(X,Y)':"
              "cb_expr='128+(cb(X,Y)-128)*clip((lum(X*2,Y*2)-31)/47,0,1)':"
              "cr_expr='128+(cr(X,Y)-128)*clip((lum(X*2,Y*2)-31)/47,0,1)'")

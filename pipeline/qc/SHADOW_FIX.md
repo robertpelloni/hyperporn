@@ -27,9 +27,10 @@ geq chroma expressions X,Y are chroma-res coordinates while lum()
 samples full-res - the key must read `lum(X*2,Y*2)` for 4:2:0 (reading
 `lum(X,Y)` silently keys on the top-left corner).
 
-Scope ("worst offenders only", user 2026-12-05): the 10 stems with
-dark-region R >= 2.5x mean(G,B). Blue/purple cases (sm9, bost, scds)
-and the mild ext* pool deliberately untouched.
+Scope (user 2026-12-05): the 10 stems with dark-region R >= 2.5x
+mean(G,B), plus the blue/purple trio (sm9, bost, scds - same defect
+in a non-red hue) added on request the same day. The mild ~1.6x ext*
+pool stays untouched.
 
 ## Result (`_shadowfix/<stem>.mp4`, source res/fps, audio copied)
 
@@ -45,6 +46,12 @@ and the mild ext* pool deliberately untouched.
 | cw | (34.6, 12.3, 10.2) | 3.1x | (21.1, 16.4, 14.7) | 1.4x | baseline |
 | wct | (28.4, 12.3, 8.4) | 2.7x | (17.4, 15.2, 13.7) | 1.3x | NEUTRAL |
 | bost2 | (27.6, 13.7, 7.2) | 2.6x | (18.3, 15.5, 13.2) | 1.4x | baseline |
+| sm9 | (20.3, 5.6, 31.6) | 5.6x* | (12.6, 9.6, 12.1) | 1.3x | NEUTRAL |
+| bost | (30.5, 7.8, 32.3) | 4.2x* | (18.6, 13.9, 17.0) | 1.3x | NEUTRAL |
+| scds | (15.6, 6.3, 16.1) | 2.5x* | (10.8, 8.5, 9.3) | 1.3x | NEUTRAL |
+
+* blue/purple hue: ratio measured against the LOW channel (G) rather
+than the red-dominance metric used for the first 10.
 
 "baseline" = the tool's strict verdict still flags residual warm
 spread (5-8 vs 20-39 before), but R-dominance now matches the

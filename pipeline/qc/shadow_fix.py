@@ -29,11 +29,12 @@ WORK = Path(__file__).resolve().parents[2]
 FF = WORK / "tools" / "ffmpeg-7.1.1-essentials_build" / "bin" / "ffmpeg.exe"
 OUT = WORK / "_shadowfix"
 
-# Worst offenders by dark-region red dominance (R >= 2.5x mean(G,B));
-# the mild ~1.6x ext* pool and the blue/purple cases (sm9, bost, scds)
-# are deliberately out of scope ("worst offenders only", user 2026-12-05).
-SHADOW_FIX = ["csd1", "sm4", "bcst", "smb1", "smb3",
-              "uys", "sm8", "cw", "wct", "bost2"]
+# Worst offenders by dark-region tint severity: the 10 stems with red
+# dominance R >= 2.5x mean(G,B), plus the blue/purple trio (sm9, bost,
+# scds - same defect, non-red hue) added on user request 2026-12-05.
+# The mild ~1.6x ext* pool stays untouched.
+SHADOW_FIX = ["csd1", "sm4", "bcst", "smb1", "smb3", "uys", "sm8",
+              "cw", "wct", "bost2", "sm9", "bost", "scds"]
 
 SHADOW_FC = ("geq=lum_expr='lum(X,Y)':"
              "cb_expr='128+(cb(X,Y)-128)*clip((lum(X*2,Y*2)-31)/47,0,1)':"
