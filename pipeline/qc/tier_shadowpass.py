@@ -8,11 +8,16 @@ tier files (derived outputs - re-cuttable by design) through the same
 luma-keyed chroma suppression, so the w50/w100/w100e2 rebuilds and every
 later build read neutral darks - "make them usable" (user 2026-12-05).
 
-Scope: every _max1080 tier file whose stem is in SHADOW_STEMS (the 13
-SM offenders + the whole AI/ext pool). Un-tiered stems need no pass:
-their first queue cut applies the filter already. Audio is stream-copied;
-frame counts are verified before the replace (compare decodable frames
-via lib.probe_real_frames, not header claims).
+Scope: every tier file whose stem is in SHADOW_STEMS (the 13 SM
+offenders + the whole AI/ext pool), in the _up1080 tier - the build
+source as of 2026-12-05 ("up1080 is fine btw, max looks a tiny bit
+better but it's not worth it until i have full topaz working").
+The encode matches the tier's own recipe (h264_nvenc CQ22 p5) so the
+bake is size-neutral - the tier tree sits on a drive with little slack.
+Un-tiered stems need no pass: their first queue cut applies the filter
+already. Audio is stream-copied; frame counts are verified before the
+replace (compare decodable frames via lib.probe_real_frames, not header
+claims).
 
 Usage: python pipeline/qc/tier_shadowpass.py [--dry] [stem ...]
 """
@@ -29,16 +34,15 @@ import shadow_fix              # noqa: E402  (SHADOW_FC + SHADOW_STEMS)
 
 WORK = Path(__file__).resolve().parents[2]
 FF = WORK / "tools" / "ffmpeg-7.1.1-essentials_build" / "bin" / "ffmpeg.exe"
-TIERS = WORK / "_max1080"
+TIERS = WORK / "_up1080"
 STEMS = set(shadow_fix.SHADOW_FIX) | set(shadow_fix.SHADOW_FIX_AI)
 
 
 def tier_files():
     out = []
     for pool in ("_sm", "_ai"):
-        for p in sorted((TIERS / pool).glob("*_max1080p60.mp4")):
-            stem = p.name.replace("_max1080p60.mp4", "")
-            if stem in STEMS:
+        for p in sorted((TIERS / pool).glob("*.mp4")):
+            if lib.clip_stem(p) in STEMS:      # suffix-agnostic (both tiers)
                 out.append(p)
     return out
 
@@ -47,8 +51,8 @@ def pass_one(src, dry):
     tmp = src.with_name(src.stem + "_shadowfix_tmp.mp4")
     cmd = [str(FF), "-y", "-v", "error", "-i", str(src),
            "-vf", f"format=yuv420p,{shadow_fix.SHADOW_FC}",
-           "-c:v", "libx264", "-crf", "16", "-preset", "medium",
-           "-c:a", "copy", str(tmp)]
+           "-c:v", "h264_nvenc", "-preset", "p5", "-cq", "22",
+           "-b:v", "0", "-c:a", "copy", str(tmp)]
     if dry:
         print(f"DRY {src.name}: {' '.join(cmd)[:120]}...", flush=True)
         return True

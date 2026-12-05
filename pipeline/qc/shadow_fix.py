@@ -25,6 +25,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import lib                     # noqa: E402  (probe_real_frames for verify-skip)
+
 WORK = Path(__file__).resolve().parents[2]
 FF = WORK / "tools" / "ffmpeg-7.1.1-essentials_build" / "bin" / "ffmpeg.exe"
 OUT = WORK / "_shadowfix"
@@ -63,9 +66,16 @@ def fix_clip(stem):
         return False
     OUT.mkdir(exist_ok=True)
     dst = OUT / f"{stem}.mp4"
-    if dst.exists() and dst.stat().st_mtime >= src.stat().st_mtime:
-        print(f"{stem}: exists (fresh) -> {dst.name}", flush=True)
-        return True
+    if dst.exists():
+        # Skip only on a VERIFIED copy: a mtime check alone trusts
+        # partials (a killed encode leaves a fresh-looking truncated
+        # file - that bit us 2026-12-05). Frames must agree within 2.
+        n0, n1 = lib.probe_real_frames(src), lib.probe_real_frames(dst)
+        if n0 and n1 and abs(n0 - n1) <= 2 and \
+                dst.stat().st_mtime >= src.stat().st_mtime:
+            print(f"{stem}: exists ({n1}f) -> {dst.name}", flush=True)
+            return True
+        print(f"{stem}: stale/incomplete ({n1}/{n0}f) - recutting", flush=True)
     cmd = [str(FF), "-y", "-v", "error", "-i", str(src),
            "-vf", f"format=yuv420p,{SHADOW_FC}",
            "-c:v", "libx264", "-crf", "16", "-preset", "medium",

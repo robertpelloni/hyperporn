@@ -1,42 +1,40 @@
 {
-  "_doc": "Speed-variant + BPM-strobe pipeline config. All timing derives from these numbers; scripts never hardcode them. See pipeline/README.md.",
-
-  "bpm": 140.0,
-  "speeds": [1.15],
-
-  "source": {
-    "a": "_max1080/_sm",
-    "b": "_max1080/_ai"
-  },
-
-  "fps_mode": "drop",
-
-  "atom_beats": { "a": 1, "b": 1 },
-
-  "snap": { "mode": "off", "max_shift": 8 },
-
-  "dip": {
-    "floor": 0.188,
-    "position": "center",
-    "width": 0.5,
-    "every": 1
-  },
-
-  "encoder": {
-    "codec": "h264_nvenc",
-    "preset": "p5",
-    "cq": 18
-  },
-
-  "purge_atoms_after_build": true,
-
-  "min_free_gb": 25,
-
-  "paths": {
-    "retimed": "pipeline/out/retimed",
-    "manifest": "pipeline/out/manifest",
-    "beatgrid": "pipeline/out/beatgrid",
-    "atoms": "pipeline/out/atoms",
-    "builds": "pipeline/out/builds"
-  }
+ "_doc": "Speed-variant + BPM-strobe pipeline config. All timing derives from these numbers; scripts never hardcode them. See pipeline/README.md.",
+ "bpm": 140.0,
+ "speeds": [
+  1.15
+ ],
+ "source": {
+  "a": "_up1080/_sm",
+  "b": "_up1080/_ai"
+ },
+ "fps_mode": "drop",
+ "atom_beats": {
+  "a": 1,
+  "b": 1
+ },
+ "snap": {
+  "mode": "off",
+  "max_shift": 8
+ },
+ "dip": {
+  "floor": 0.188,
+  "position": "center",
+  "width": 0.5,
+  "every": 1
+ },
+ "encoder": {
+  "codec": "h264_nvenc",
+  "preset": "p5",
+  "cq": 30
+ },
+ "purge_atoms_after_build": true,
+ "min_free_gb": 25,
+ "paths": {
+  "retimed": "pipeline/out/retimed",
+  "manifest": "pipeline/out/manifest",
+  "beatgrid": "pipeline/out/beatgrid",
+  "atoms": "pipeline/out/atoms",
+  "builds": "pipeline/out/builds"
+ }
 }
