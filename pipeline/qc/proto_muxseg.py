@@ -53,7 +53,7 @@ def frames(p):
 def idr_positions(p):
     """Frame indices of keyframes in the segment."""
     r = subprocess.run([str(FP), "-v", "error", "-select_streams", "v:0",
-                        "-show_entries", "frame=key_frame,pkt_pts_time",
+                        "-show_entries", "frame=key_frame,pts_time",
                         "-of", "csv=p=0", str(p)],
                        capture_output=True, text=True)
     out = []
@@ -84,6 +84,7 @@ def main():
     dt, r = run(["-i", str(SRC), "-t", f"{2 * SEG_DUR}", "-vf", CHAIN,
                  "-an", "-c:v", "h264_nvenc", "-preset", "p5", "-rc", "vbr",
                  "-cq", "18", "-b:v", "0",
+                 "-fps_mode", "passthrough",
                  "-g", "602",
                  "-force_key_frames", f"expr:gte(t,n_forced*{SEG_DUR})",
                  "-f", "segment", "-segment_time", f"{SEG_DUR}",
@@ -109,6 +110,9 @@ def main():
             p = psnr(s, ref)
             w(f"      PSNR vs bench B_seg{i}: {p}")
 
+    count_ok = len(segs) == 2
+    ok = ok and count_ok
+    w(f"segment count {len(segs)} == 2: {count_ok}")
     w(f"PROTO VERDICT: {'PASS' if ok else 'FAIL'}")
     return 0 if ok else 1
 
