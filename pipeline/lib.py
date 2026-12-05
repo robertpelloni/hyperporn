@@ -5,7 +5,6 @@ scripts in pipeline/steps/ contain only orchestration and docs.
 """
 import json
 import os
-import re
 import shutil
 import subprocess
 import time
