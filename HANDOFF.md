@@ -141,6 +141,15 @@ start (recent ext13 segs: 3.3-3.6h wall EACH, incl. contention).
   gated per ROADMAP: benchmark first (2s slice), then swap the 4K
   branch's per-segment cut for the single-pass; per-segment verify
   (seg_ok) still gates each output.
+  UPDATE 2026-12-04 19:45 - BENCHMARK DONE (pipeline/qc/
+  BENCH_SINGLEPASS.md): O(n^2) confirmed at bench scale (seg0 186s vs
+  seg1 391s = 2.1x for 2x pre-roll). Frame counts compatible with the
+  real seg_ok gate (A [594,590] vs B [594,594] - B more consistent);
+  seam quality identical (PSNR 54.9 seam vs 48.5 whole - the tpad
+  clone-seam is invisible, no quality objection). Measured speedups:
+  ext11 59x, ext01 34x, ext14 32x, ext10 21x. Whole 4K tail: A ~33d
+  (bench rate) / months (historical rate) vs B ~13h. Await user
+  approval to implement the swap (per ROADMAP gate).
 - FREEZE: stop now; the 16 done clips + ep1-3 finals stay deliverable.
 The non-4K tail (ESRGAN branch: _sm + magnific + ext02-09/15) has NO
 pre-roll waste and is unaffected by the choice.
