@@ -87,7 +87,7 @@ def frames(p):
 def psnr(a, b, start_f=None, n_frames=None):
     """PSNR between two same-shaped clips (optional frame window)."""
     pre = []
-    if start_f is not None:
+    if start_f is not None and n_frames is not None:
         pre = ["-ss", f"{start_f / 60:.4f}", "-t", f"{n_frames / 60:.4f}"]
     r = subprocess.run([str(FF), "-hide_banner", "-v", "info",
                         *pre, "-i", str(a), *pre, "-i", str(b),
