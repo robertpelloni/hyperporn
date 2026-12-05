@@ -267,3 +267,59 @@ def test_singlepass_segments_exact():
     assert m.singlepass_cut(src4k, info, bounds, tmp), "singlepass failed"
     for si, (_, d) in enumerate(bounds):
         assert m.seg_ok(tmp / f"seg_{si:04d}.mp4", round(d * 60)),             f"seg{si} failed the seg_ok gate"
+
+
+def test_shadow_fix_neutralizes_darks():
+    """Black-balance fix: luma-keyed chroma suppression neutralizes
+    dark-region tint while midtone chroma survives.
+
+    Locked after the 2026-12-05 shadow-tint report (qc/black_check_all
+    .txt: worst offenders carried red chroma in darks up to 7x
+    mean(G,B), e.g. csd1 (44.9, 6.6, 6.2); true black floor stayed
+    neutral). Also asserts upscale_max.SHADOW_FC == shadow_fix.SHADOW_FC
+    so the tier chain and the QC generator can never drift apart."""
+    upmax = _load_module("upmax2", WORK / "upscale_max.py")
+    sfix = _load_module("shadow_fix", WORK / "pipeline" / "qc" / "shadow_fix.py")
+    assert upmax.SHADOW_FC == sfix.SHADOW_FC, "SHADOW_FC drift"
+    assert upmax.SHADOW_FIX == set(sfix.SHADOW_FIX), "SHADOW_FIX drift"
+    FFB = WORK / "tools" / "ffmpeg-7.1.1-essentials_build" / "bin"
+    tmp = WORK / "pipeline" / "out" / "_masks" / "_test_sf"
+    if tmp.exists():
+        shutil.rmtree(tmp)
+    tmp.mkdir(parents=True, exist_ok=True)
+    # synthetic: top half dark red (shadow), bottom half bright red
+    # (midtone) - the fix must neutralize only the top
+    src4 = tmp / "src.mp4"
+    subprocess.run([str(FFB / "ffmpeg.exe"), "-y", "-v", "error",
+                    "-f", "lavfi", "-i",
+                    "color=c=gray:s=64x64:r=10:d=0.4,"
+                    "drawbox=x=0:y=0:w=64:h=32:color=0x300806:t=fill,"
+                    "drawbox=x=0:y=32:w=64:h=32:color=0xCC2211:t=fill",
+                    "-c:v", "libx264", "-preset", "ultrafast", "-qp", "0",
+                    str(src4)], check=True, capture_output=True)
+    out = tmp / "fixed.mp4"
+    subprocess.run([str(FFB / "ffmpeg.exe"), "-y", "-v", "error",
+                    "-i", str(src4), "-vf", f"format=yuv420p,{upmax.SHADOW_FC}",
+                    "-c:v", "libx264", "-preset", "ultrafast", "-qp", "0",
+                    str(out)], check=True, capture_output=True)
+    r = subprocess.run([str(FFB / "ffmpeg.exe"), "-v", "error", "-i", str(out),
+                        "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+                       capture_output=True, check=True)
+    d = r.stdout
+
+    def region_mean(y0, y1):
+        s = [0.0, 0.0, 0.0]
+        n = 0
+        for y in range(y0, y1):
+            for x in range(64):
+                i = (y * 64 + x) * 3
+                s[0] += d[i]
+                s[1] += d[i + 1]
+                s[2] += d[i + 2]
+                n += 1
+        return [v / n for v in s]
+
+    top = region_mean(0, 32)    # dark red -> must go neutral
+    bot = region_mean(32, 64)   # bright red -> must stay red
+    assert max(top) - min(top) < 8, f"darks not neutral: {top}"
+    assert bot[0] > 2 * max(bot[1], bot[2]), f"midtone lost red: {bot}"

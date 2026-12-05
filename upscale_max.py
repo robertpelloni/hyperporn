@@ -33,6 +33,22 @@ OUT = WORK / "_max1080"
 SEG_S = 10
 MI = "minterpolate=fps=60:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1"
 
+# Black-balance fix for worst shadow-tint offenders (qc/black_check_all.txt
+# 2026-12-05: darks carried red chroma up to 7x mean(G,B) - csd1 (44.9,
+# 6.6, 6.2) - from warm light + 4:2:0 chroma bleed on the SD sources;
+# true black floor was neutral). Luma-keyed chroma suppression: neutral
+# below stored luma 31 (= full-range Y'18), full chroma above ~78. The
+# chroma expressions run at quarter-res so the filter is cheap. Keep the
+# string identical to pipeline/qc/shadow_fix.py.SHADOW_FC (locked by
+# test_shadow_fix_neutralizes_darks). Deliberately scoped to stems with
+# dark-region R >= 2.5x mean(G,B); the mild ext* pool and the blue/purple
+# cases (sm9, bost, scds) are out of scope per user 2026-12-05.
+SHADOW_FIX = {"csd1", "sm4", "bcst", "smb1", "smb3",
+              "uys", "sm8", "cw", "wct", "bost2"}
+SHADOW_FC = ("geq=lum_expr='lum(X,Y)':"
+             "cb_expr='128+(cb(X,Y)-128)*clip((lum(X*2,Y*2)-31)/47,0,1)':"
+             "cr_expr='128+(cr(X,Y)-128)*clip((lum(X*2,Y*2)-31)/47,0,1)'")
+
 def log(m): print(f"{time.strftime('%H:%M:%S')} {m}", flush=True)
 
 def probe(p):
@@ -114,16 +130,17 @@ def ram_wait(min_free_gb=6.0, tries=30):
         log(f"RAM low ({free:.1f} GB free < {min_free_gb}); backing off 60s")
         time.sleep(60)
 
-def chain_vf(src_fps):
+def chain_vf(src_fps, fix=False):
     return ("scale=1920:1080:force_original_aspect_ratio=decrease:flags=lanczos,"
             "pad=1920:1080:(ow-iw)/2:(oh-ih)/2,format=yuv420p,"
+            + (SHADOW_FC + "," if fix else "")
             + (MI + "," if src_fps < 59 else "fps=60,")
             + "tpad=stop_mode=clone:stop_duration=2,setpts=N/60/TB")
 
 
-def enc_seg(inp_args, src_fps, seg_dur, seg):
+def enc_seg(inp_args, src_fps, seg_dur, seg, fix=False):
     cmd = [str(FF), "-y", "-hide_banner", "-loglevel", "error", *inp_args,
-           "-vf", chain_vf(src_fps), "-an", "-c:v", "h264_nvenc", "-preset", "p5",
+           "-vf", chain_vf(src_fps, fix), "-an", "-c:v", "h264_nvenc", "-preset", "p5",
            "-rc", "vbr", "-cq", "18", "-b:v", "0",
            "-frames:v", str(round(seg_dur * 60)), str(seg)]
     return subprocess.run(cmd, capture_output=True, text=True)
@@ -158,7 +175,7 @@ def singlepass_cut(src, info, bounds, clip_work):
     tmp.mkdir(parents=True, exist_ok=True)
     cmd = [str(FF), "-y", "-hide_banner", "-loglevel", "error",
            "-i", str(src), "-t", f"{info['dur']:.3f}",
-           "-vf", chain_vf(info["fps"]),
+           "-vf", chain_vf(info["fps"], src.stem in SHADOW_FIX),
            "-an", "-c:v", "h264_nvenc", "-preset", "p5",
            "-rc", "vbr", "-cq", "18", "-b:v", "0",
            "-fps_mode", "passthrough",
@@ -215,7 +232,7 @@ def run_clip(src, dst, info, clip_work):
             # on this source (592/600 per segment, ext12 FAIL 2026-11-30);
             # output seek counts exact (verified seg@100s: 600 vs 592).
             r = enc_seg(["-i", str(src), "-ss", f"{start:.3f}", "-t", f"{seg_dur:.3f}"],
-                        info["fps"], seg_dur, seg)
+                        info["fps"], seg_dur, seg, src.stem in SHADOW_FIX)
             if r.returncode != 0 or not seg_ok(seg, round(seg_dur * 60)):
                 log(f"seg FAIL {src.name} {si} {(r.stderr or '')[-200:]}")
                 return False
@@ -245,7 +262,7 @@ def run_clip(src, dst, info, clip_work):
         if r.returncode != 0 or up != src_frames or src_frames == 0:
             log(f"esrgan FAIL {src.name} seg{si} {up}/{src_frames}"); return False
         r = enc_seg(["-framerate", f"{info['fps']:.6f}", "-i", str(fout / "f%05d.png")],
-                    info["fps"], seg_dur, seg)
+                    info["fps"], seg_dur, seg, src.stem in SHADOW_FIX)
         shutil.rmtree(fin, ignore_errors=True)
         shutil.rmtree(fout, ignore_errors=True)
         if r.returncode != 0 or not seg_ok(seg, round(seg_dur * 60)):
