@@ -145,8 +145,14 @@ start (recent ext13 segs: 3.3-3.6h wall EACH, incl. contention).
 The non-4K tail (ESRGAN branch: _sm + magnific + ext02-09/15) has NO
 pre-roll waste and is unaffected by the choice.
 Also on the table (IDEAS.md): rented-GPU day for the max tier.
-ep3 dist: 4/4 pending the close-out decode (Task Scheduler PID 48288,
-v1.4.1 decoder-truth arbitration; expected exists+verified).
+ep3 dist: SHIPPED 2026-12-04 19:21 - dist tier is 4/4 (build_2gb +
+ep1 + ep2 + ep3, all frame-verified + size-targeted). The arbitration
+took three counting methods to find truth: the source has 470132
+packets but 470115 DISTINCT PTS (17 dup timestamps at chunk-assembly
+seams); a player collapses dups, so the timeline is the truth and the
+470116f cut preserves it (v1.4.2 counts distinct PTS at the demux
+layer - seconds, not a 2h decode; cache namespace bumped so stale
+method results can't poison later checks).
 
 ---
 
