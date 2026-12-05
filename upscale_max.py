@@ -40,7 +40,10 @@ def probe(p):
                         "stream=codec_type,width,height,avg_frame_rate,nb_frames",
                         "-show_entries", "format=duration", "-of", "json", str(p)],
                        capture_output=True, text=True)
-    d = json.loads(r.stdout)
+    try:
+        d = json.loads(r.stdout)
+    except ValueError as e:
+        raise ValueError(f"probe failed: {p}") from e
     v = next(s for s in d["streams"] if s["codec_type"] == "video")
     num, _, den = v["avg_frame_rate"].partition("/")
     rate = float(num) / float(den or 1) if float(den or 1) else 0
@@ -111,16 +114,75 @@ def ram_wait(min_free_gb=6.0, tries=30):
         log(f"RAM low ({free:.1f} GB free < {min_free_gb}); backing off 60s")
         time.sleep(60)
 
+def chain_vf(src_fps):
+    return ("scale=1920:1080:force_original_aspect_ratio=decrease:flags=lanczos,"
+            "pad=1920:1080:(ow-iw)/2:(oh-ih)/2,format=yuv420p,"
+            + (MI + "," if src_fps < 59 else "fps=60,")
+            + "tpad=stop_mode=clone:stop_duration=2,setpts=N/60/TB")
+
+
 def enc_seg(inp_args, src_fps, seg_dur, seg):
-    vf = ("scale=1920:1080:force_original_aspect_ratio=decrease:flags=lanczos,"
-          "pad=1920:1080:(ow-iw)/2:(oh-ih)/2,format=yuv420p,"
-          + (MI + "," if src_fps < 59 else "fps=60,")
-          + "tpad=stop_mode=clone:stop_duration=2,setpts=N/60/TB")
     cmd = [str(FF), "-y", "-hide_banner", "-loglevel", "error", *inp_args,
-           "-vf", vf, "-an", "-c:v", "h264_nvenc", "-preset", "p5",
+           "-vf", chain_vf(src_fps), "-an", "-c:v", "h264_nvenc", "-preset", "p5",
            "-rc", "vbr", "-cq", "18", "-b:v", "0",
            "-frames:v", str(round(seg_dur * 60)), str(seg)]
     return subprocess.run(cmd, capture_output=True, text=True)
+
+
+def singlepass_cut(src, info, bounds, clip_work):
+    """O(n) segment cut for the 4K direct branch (v1.5.0).
+
+    The per-segment path re-decodes + re-interpolates every segment's
+    PRE-ROLL (output seek) = O(n^2) per clip: ext13's segments grew
+    3.3h -> 3.6h per +10s of segment position. One chain pass plus the
+    segment muxer cuts every segment in O(n) (bench 2026-12-04, BENCH_
+    SINGLEPASS.md: 21-59x measured speedups; frame counts now EXACT -
+    602/602 vs the old 594/590 drift).
+
+    Two details are load-bearing (proto_muxseg 2026-12-04):
+    - -fps_mode passthrough: without it the framework cannot see the
+      chain's rate ("falling back to 25fps"), the sink's sync layer
+      duplicates frames at the encoder boundary (non-monotonic dts
+      warnings) and the muxer NEVER SPLIT (1 seg of 502 frames).
+    - IDRs are forced onto the bounds start grid so each muxer split
+      lands frame-exact; the grid is bounds-based because run_clip
+      merges the tail (last segment may be 10.031s, not SEG_S).
+    Outputs land via temp + rename, so a crashed attempt can never
+    clobber segments the per-segment path already verified. The
+    per-segment loop stays as verifier and fallback."""
+    stride = bounds[0][1]
+    starts = [round(t * 60) for t, _ in bounds[1:]]
+    tmp = clip_work / "sp_tmp"
+    if tmp.exists():
+        shutil.rmtree(tmp, ignore_errors=True)
+    tmp.mkdir(parents=True, exist_ok=True)
+    cmd = [str(FF), "-y", "-hide_banner", "-loglevel", "error",
+           "-i", str(src), "-t", f"{info['dur']:.3f}",
+           "-vf", chain_vf(info["fps"]),
+           "-an", "-c:v", "h264_nvenc", "-preset", "p5",
+           "-rc", "vbr", "-cq", "18", "-b:v", "0",
+           "-fps_mode", "passthrough",
+           "-g", str(round(stride * 60)),
+           "-force_key_frames", f"expr:gte(t,n_forced*{stride})",
+           "-f", "segment",
+           "-segment_frames", ",".join(str(s) for s in starts),
+           "-reset_timestamps", "1",
+           str(tmp / "segx_%04d.mp4")]
+    log(f"  single-pass cut {src.name}: {len(bounds)} segments, one pass")
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if r.returncode != 0:
+        log(f"  single-pass FAIL {(r.stderr or '')[-200:]}")
+        shutil.rmtree(tmp, ignore_errors=True)
+        return False
+    ok_all = True
+    for si, (_, d) in enumerate(bounds):
+        produced = tmp / f"segx_{si:04d}.mp4"
+        if produced.exists() and seg_ok(produced, round(d * 60)):
+            produced.replace(clip_work / f"seg_{si:04d}.mp4")
+        else:
+            ok_all = False
+    shutil.rmtree(tmp, ignore_errors=True)
+    return ok_all
 
 def run_clip(src, dst, info, clip_work):
     # Direct-4K branch writes segments into clip_work without the
@@ -134,6 +196,19 @@ def run_clip(src, dst, info, clip_work):
         if info["dur"] - (t + d) < 1.0:
             d = info["dur"] - t
         bounds.append((t, d)); t += d
+    # Single-pass fast path for the 4K direct branch (see
+    # singlepass_cut). The loop below remains the verifier and the
+    # fallback: it verify-skips whatever the muxer produced and cuts
+    # only the gaps. HPN_SINGLEPASS=0 reverts to per-segment only.
+    if (info["h"] >= 2000 and len(bounds) > 1
+            and __import__("os").environ.get("HPN_SINGLEPASS", "1") != "0"):
+        have = [seg_ok(clip_work / f"seg_{si:04d}.mp4", round(d * 60))
+                for si, (_, d) in enumerate(bounds)]
+        if not all(have):
+            if not singlepass_cut(src, info, bounds, clip_work):
+                log(f"  single-pass incomplete for {src.name}"
+                    " - per-segment fallback fills the gaps")
+
     def one_seg(si, start, seg_dur, seg):
         if info["h"] >= 2000:  # already 4K: no ESRGAN, direct segment
             # Output seek: input seek drops ~8 frames at segment starts
@@ -148,7 +223,10 @@ def run_clip(src, dst, info, clip_work):
         fin, fout = clip_work / f"f{si}", clip_work / f"u{si}"
         for d in (fin, fout):
             if d.exists():
-                shutil.rmtree(d)
+                try:
+                    shutil.rmtree(d)
+                except OSError:
+                    pass  # cleanup is best-effort
             d.mkdir(parents=True)
         r = subprocess.run([str(FF), "-y", "-hide_banner", "-loglevel", "error",
                             "-ss", f"{start:.3f}", "-i", str(src), "-t", f"{seg_dur:.3f}",
@@ -168,7 +246,8 @@ def run_clip(src, dst, info, clip_work):
             log(f"esrgan FAIL {src.name} seg{si} {up}/{src_frames}"); return False
         r = enc_seg(["-framerate", f"{info['fps']:.6f}", "-i", str(fout / "f%05d.png")],
                     info["fps"], seg_dur, seg)
-        shutil.rmtree(fin, ignore_errors=True); shutil.rmtree(fout, ignore_errors=True)
+        shutil.rmtree(fin, ignore_errors=True)
+        shutil.rmtree(fout, ignore_errors=True)
         if r.returncode != 0 or not seg_ok(seg, round(seg_dur * 60)):
             log(f"seg encode FAIL {src.name} seg{si} {(r.stderr or '')[-200:]}")
             return False

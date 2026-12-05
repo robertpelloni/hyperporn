@@ -6,11 +6,24 @@ builders rely on, so a future session detects drift early:
 sources present, trims sane, finals frame-exact, upscale
 libraries at spec, dedupe pool intact.
 """
-import json, subprocess
+import importlib.util, json, shutil, subprocess
 from pathlib import Path
 
 WORK = Path(__file__).resolve().parent.parent
 FP = WORK / "tools" / "ffmpeg-7.1.1-essentials_build" / "bin" / "ffprobe.exe"
+
+
+def _load_module(name, path):
+    """Load a repo .py as a module.
+
+    spec_from_file_location returns Optional; asserting the loader up
+    front keeps the dynamic import type-clean (Pyright strict) and
+    fails loudly if the file ever goes missing."""
+    spec = importlib.util.spec_from_file_location(name, path)
+    assert spec is not None and spec.loader is not None, path
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 def probe(p):
     r = subprocess.run([str(FP), "-v", "error", "-show_entries",
@@ -67,9 +80,7 @@ def test_dip_multiplier_width():
     """Dip shape knobs: depth (floor) and width (trough fraction) are
     independent; width<1 clamps the V to full brightness outside its
     window (half-width = same depth, half the time dark)."""
-    import sys
-    sys.path.insert(0, str(WORK / "pipeline"))
-    import lib
+    lib = _load_module("lib", WORK / "pipeline" / "lib.py")
     L, floor = 25, 0.188   # odd length: a frame sits exactly on the trough
     full = [lib.dip_multiplier_value(j, L, floor, "center", 1.0)
             for j in range(L)]
@@ -98,11 +109,7 @@ def test_dip_multiplier_width():
 
 def test_dist_bitrate_math():
     """2GB budget: video bits = target - audio - 1% muxing overhead."""
-    import importlib.util
-    spec = importlib.util.spec_from_file_location(
-        "dist2gb", WORK / "pipeline" / "dist_2gb.py")
-    m = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(m)
+    m = _load_module("dist2gb", WORK / "pipeline" / "dist_2gb.py")
     # 1000s with audio: total 2e9*8*0.99 = 15.84e9 bits, audio 128e3*1000
     bps = m.video_bitrate(1000, 2_000_000_000, 128, True)
     assert abs(bps - (2e9 * 8 * 0.99 - 128_000 * 1000) / 1000) < 2
@@ -162,12 +169,7 @@ def test_mask_multiply_color():
     failure ("multiply in RGB (format=gbrp), never YUV"). This test
     runs solid red and white through s04's actual MASK_FC constant so
     the fast path can never regress again unnoticed."""
-    import importlib.util
-    import subprocess
-    spec = importlib.util.spec_from_file_location(
-        "s04mod", WORK / "pipeline" / "steps" / "s04_atoms.py")
-    s04 = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(s04)
+    s04 = _load_module("s04mod", WORK / "pipeline" / "steps" / "s04_atoms.py")
     FFB = WORK / "tools" / "ffmpeg-7.1.1-essentials_build" / "bin"
     mask = WORK / "pipeline" / "out" / "_masks" / "_test_mask26.mp4"
     mask.parent.mkdir(parents=True, exist_ok=True)
@@ -213,14 +215,8 @@ def test_frames_agree_arbitrates_headers():
     it with a decode count (lib.probe_real_frames). A variant that
     preserves the real count is correct even if the header lies; a
     variant that really lost frames must still fail."""
-    import importlib.util
-    spec = importlib.util.spec_from_file_location(
-        "dist2gb", WORK / "pipeline" / "dist_2gb.py")
-    m = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(m)
-    import sys
-    sys.path.insert(0, str(WORK / "pipeline"))
-    import lib
+    m = _load_module("dist2gb", WORK / "pipeline" / "dist_2gb.py")
+    lib = _load_module("lib", WORK / "pipeline" / "lib.py")
     FFB = WORK / "tools" / "ffmpeg-7.1.1-essentials_build" / "bin"
     tmp = WORK / "pipeline" / "out" / "_masks"
     tmp.mkdir(parents=True, exist_ok=True)
@@ -243,3 +239,31 @@ def test_frames_agree_arbitrates_headers():
     # a variant that really lost frames fails even when the header
     # overstates - the ep3 failure mode, caught instead of shipped
     assert m.frames_agree(short, src, 30) == (False, 30)
+
+
+def test_singlepass_segments_exact():
+    """The 4K direct-branch fast path (single-pass muxer cut) is
+    frame-exact and complete.
+
+    Locked after proto_muxseg 2026-12-04: without -fps_mode
+    passthrough the framework falls back to a 25fps rate assumption,
+    the sink duplicates frames at the encoder boundary (non-monotonic
+    dts) and the muxer NEVER SPLIT (1 seg of 502 frames). With it:
+    exact frame counts and an IDR at every bounds-grid split.
+    """
+    m = _load_module("upmax", WORK / "upscale_max.py")
+    FFB = WORK / "tools" / "ffmpeg-7.1.1-essentials_build" / "bin"
+    tmp = WORK / "pipeline" / "out" / "_masks" / "_test_sp"
+    if tmp.exists():
+        shutil.rmtree(tmp)
+    tmp.mkdir(parents=True, exist_ok=True)
+    src4k = tmp / "src4k.mp4"
+    subprocess.run([str(FFB / "ffmpeg.exe"), "-y", "-v", "error",
+                    "-f", "lavfi", "-i", "testsrc2=s=3840x2160:r=30:d=2.2",
+                    "-c:v", "libx264", "-preset", "ultrafast", "-qp", "20",
+                    str(src4k)], check=True, capture_output=True)
+    info = {"w": 3840, "h": 2160, "fps": 30.0, "dur": 2.2}
+    bounds = [(0.0, 1.0), (1.0, 1.0), (2.0, 0.2)]   # tail merge, like run_clip
+    assert m.singlepass_cut(src4k, info, bounds, tmp), "singlepass failed"
+    for si, (_, d) in enumerate(bounds):
+        assert m.seg_ok(tmp / f"seg_{si:04d}.mp4", round(d * 60)),             f"seg{si} failed the seg_ok gate"
