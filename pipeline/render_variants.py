@@ -93,13 +93,21 @@ def variant_cfg_file(label, cfg):
 
 
 def weave_seq(cfg, tag):
-    """The build's atom order - needed for rate-parity seeding."""
-    grid = json.loads(
-        (lib.WORK / cfg["paths"]["beatgrid"] /
-         f"{lib.grid_tag(cfg, tag)}.json").read_text(encoding="utf-8"))["clips"]
-    man = json.loads(
-        (lib.WORK / cfg["paths"]["manifest"] / f"{tag}.json")
-        .read_text(encoding="utf-8"))
+    """The build's atom order - needed for rate-parity seeding.
+
+    None when the grid/manifest for this tag don't exist yet: seeding
+    is an optimization (s04's verify-skip re-cuts anything missing),
+    so a fresh speed whose chain hasn't reached beatgrid must not crash
+    the driver (2026-12-07: FileNotFoundError killed a 6-variant run)."""
+    try:
+        grid = json.loads(
+            (lib.WORK / cfg["paths"]["beatgrid"] /
+             f"{lib.grid_tag(cfg, tag)}.json").read_text(encoding="utf-8"))["clips"]
+        man = json.loads(
+            (lib.WORK / cfg["paths"]["manifest"] / f"{tag}.json")
+            .read_text(encoding="utf-8"))
+    except (OSError, ValueError, KeyError):
+        return None
     sa = sorted(s for s, r in man.items() if r["pool"] == "a")
     sb = sorted(s for s, r in man.items() if r["pool"] == "b")
     return lib.weave(grid, sa, sb)
@@ -119,6 +127,8 @@ def seed_dipped(tag, from_label, to_label, speed=None):
     if every <= 1:
         return 0, 0
     seq = weave_seq(cfg_to, tag)
+    if seq is None:
+        return 0, 0
     src_d = lib.WORK / cfg_to["paths"]["atoms"] / lib.out_key(cfg_from, tag)
     dst_d = lib.WORK / cfg_to["paths"]["atoms"] / lib.out_key(cfg_to, tag)
     n = 0
@@ -151,7 +161,9 @@ def run_variant(label, speed=None, share_ok=False):
         # any atom that is missing or corrupt.)
         src_dir = lib.WORK / cfg["paths"]["atoms"] / \
             lib.out_key(cfg_for(share_from, speed), tag)
-        if src_dir.exists():
+        if not total:
+            w(f"    no grid for {tag} yet - seed skipped, source atoms kept")
+        elif src_dir.exists():
             if share_ok:
                 shutil.rmtree(src_dir)
                 w(f"    purged {share_from} atoms (seeded, build verified)")

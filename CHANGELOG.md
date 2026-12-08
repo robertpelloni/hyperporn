@@ -1,5 +1,45 @@
 # CHANGELOG
 
+## 2026-12-07 - Crash-proof the chain, re-plan storage, restart the builds
+
+- The 2026-12-06 build chain died twice in one evening and both
+  crashes were invisible or misattributed. Root cause of the cascade:
+  the box ran out of COMMIT SPACE (paging file exhausted - free
+  virtual memory 1.64 GB of 112 GB) while three ffmpeg passes, an
+  ESRGAN queue and the usual Ableton/node/Tabby load overlapped. It
+  surfaced as an ffprobe spawn failure (uncaught ValueError/OSError in
+  s01 -> stage rc=1 with NO traceback) and as ESRGAN seg10 dying
+  rc=3221225477 (0xC0000005) 232/300 frames into the 35 h poolB cut.
+- s01_retime: per-clip try/except (one bad clip logs FAIL and moves
+  on; the stage exits non-zero at the end so a partial retime can
+  never feed a silent partial manifest) and the verify-skip is now
+  freshness-aware: the output must be newer than its source. Frame
+  verify alone is CONTENT-BLIND - ext02/ext03 were retimed while
+  their tier files were being re-baked by the shadow pass and would
+  have been reused forever with pre-fix colors (and the old _max1080
+  tier's ext07/ext12/magnific retimed outputs could pass frame verify
+  against the _up1080 sources).
+- run_all: log the stage's stderr tail on failure. capture_output was
+  swallowing every traceback; that is why the 12-06 crash cost hours.
+- render_variants: seed_dipped/weave_seq tolerate a beatgrid that
+  doesn't exist yet (a fresh speed's chain hasn't reached beatgrid
+  when seeding runs) - seeding is an optimization, s04 re-cuts. Also:
+  the share-source purge no longer fires when seeding was skipped.
+- upscale1080: per-segment 3-attempt retry + scratch cleanup in
+  finally. A transient AV costs minutes; a dead queue costs the tail.
+- Storage (STORAGE.md): atoms + builds junctions moved to C: (1.1 TB
+  free). A full-material 50-clip variant is ~61k atoms and 6 builds +
+  beds = ~350 GB; the 12-05 targets (I: 87 GB / L: 52 GB) could not
+  hold it. retimed stays on D:.
+- User 2026-12-07: build the 50-clip material (49 tiered + poolB_src,
+  wait for it); drip1/ext05/ext06 stay out. chain_full_builds.bat
+  (schtasks hyperporn-fullchain) runs the whole thing unattended:
+  retiming prep -> poolB_src tier cut -> retiming final ->
+  render_variants (6 builds: 1x + 1.05x x w50/w100/w100e2, each with
+  its 140 BPM bed). Every stage verify-skip resumable.
+- Paging file: the user approved switching C: to system-managed; the
+  UAC prompt needs their click and the change lands on next boot.
+
 ## 2026-12-04 - Storage split + dist frame truth (v1.4.0)
 
 - M: hit 0 bytes free mid-variant-render and the fallout looked like

@@ -68,6 +68,49 @@ def run_pass(src, dst, info):
     r = subprocess.run(cmd, capture_output=True, text=True)
     return r.returncode == 0
 
+def _cut_seg(src, info, clip_work, si, start, seg_dur):
+    """One 10 s segment: extract PNGs -> ESRGAN -> encode. True on
+    success. Cleans its scratch dirs even on failure."""
+    seg = clip_work / f"seg_{si:04d}.mp4"
+    fin, fout = clip_work / f"f{si}", clip_work / f"u{si}"
+    try:
+        for d in (fin, fout):
+            if d.exists():
+                shutil.rmtree(d)
+            d.mkdir(parents=True)
+        r = subprocess.run([str(FF), "-y", "-hide_banner", "-loglevel", "error",
+                            "-ss", f"{start:.3f}", "-i", str(src), "-t", f"{seg_dur:.3f}",
+                            "-an", str(fin / "f%05d.png")], capture_output=True, text=True)
+        if r.returncode != 0:
+            log(f"extract FAIL {src.name} seg{si}"); return False
+        src_frames = len(list(fin.glob("*.png")))
+        # x4 when the source is small enough that x4 still lands at/below
+        # 4K (960x540 x4 = exactly 3840x2160): <=480p NEEDS x4 just to reach
+        # 1080p, and 540p (poolB_src) gets x4 for the 4K->1080p supersample
+        # (user 2026-12-06). 720p stays x2 -> 1440p -> 1080p: already a
+        # supersample, and x4 would overshoot past 4K (2880p) for little gain.
+        scale = "4" if info["h"] <= 540 else "2"
+        r = subprocess.run([str(ESR), "-i", str(fin), "-o", str(fout),
+                            "-n", f"realesr-animevideov3-x{scale}", "-s", scale,
+                            "-t", "256", "-g", "0", "-j", "1:1:1", "-f", "png"],
+                           capture_output=True, text=True)
+        up_frames = len(list(fout.glob("*.png"))) if fout.exists() else 0
+        if r.returncode != 0 or up_frames != src_frames:
+            log(f"esrgan FAIL {src.name} seg{si} rc={r.returncode} {up_frames}/{src_frames}")
+            return False
+        vf = ("scale=1920:1080:force_original_aspect_ratio=decrease:flags=lanczos,"
+              "pad=1920:1080:(ow-iw)/2:(oh-ih)/2,fps=60,format=yuv420p")
+        r = subprocess.run([str(FF), "-y", "-hide_banner", "-loglevel", "error",
+                            "-framerate", f"{info['fps']:.6f}", "-i", str(fout / "f%05d.png"),
+                            "-vf", vf, "-an", *enc_args(), "-t", f"{seg_dur:.3f}", str(seg)],
+                           capture_output=True, text=True)
+        if r.returncode != 0 or not done_ok(seg, round(seg_dur * 60)):
+            log(f"seg encode FAIL {src.name} seg{si} {(r.stderr or '')[-200:]}"); return False
+        return True
+    finally:
+        shutil.rmtree(fin, ignore_errors=True); shutil.rmtree(fout, ignore_errors=True)
+
+
 def run_ai(src, dst, info, clip_work):
     # 10 s source segments -> PNG frames -> ESRGAN x2 -> 1080p60 segment
     # A final sliver (<1 s) merges into the previous segment: extracting
@@ -85,35 +128,18 @@ def run_ai(src, dst, info, clip_work):
         segs.append(seg)
         if done_ok(seg, round(seg_dur * 60)):
             continue
-        fin, fout = clip_work / f"f{si}", clip_work / f"u{si}"
-        for d in (fin, fout):
-            if d.exists():
-                shutil.rmtree(d)
-            d.mkdir(parents=True)
-        r = subprocess.run([str(FF), "-y", "-hide_banner", "-loglevel", "error",
-                            "-ss", f"{start:.3f}", "-i", str(src), "-t", f"{seg_dur:.3f}",
-                            "-an", str(fin / "f%05d.png")], capture_output=True, text=True)
-        if r.returncode != 0:
-            log(f"extract FAIL {src.name} seg{si}"); return False
-        src_frames = len(list(fin.glob("*.png")))
-        scale = "4" if info["h"] <= 480 else "2"  # 360p needs x4 to reach 1080
-        r = subprocess.run([str(ESR), "-i", str(fin), "-o", str(fout),
-                            "-n", f"realesr-animevideov3-x{scale}", "-s", scale,
-                            "-t", "256", "-g", "0", "-j", "1:1:1", "-f", "png"],
-                           capture_output=True, text=True)
-        up_frames = len(list(fout.glob("*.png"))) if fout.exists() else 0
-        if r.returncode != 0 or up_frames != src_frames:
-            log(f"esrgan FAIL {src.name} seg{si} rc={r.returncode} {up_frames}/{src_frames}")
+        ok = False
+        for attempt in (1, 2, 3):
+            ok = _cut_seg(src, info, clip_work, si, start, seg_dur)
+            if ok:
+                break
+            # Transient failures happen at scale: 2026-12-07 seg10 died
+            # rc=3221225477 (0xC0000005) 232/300 frames into a 35 h
+            # queue while the system paging file was exhausted. A
+            # retry costs minutes; a dead queue costs the whole tail.
+            log(f"  {src.name} seg{si} attempt {attempt}/3 failed - retrying")
+        if not ok:
             return False
-        vf = ("scale=1920:1080:force_original_aspect_ratio=decrease:flags=lanczos,"
-              "pad=1920:1080:(ow-iw)/2:(oh-ih)/2,fps=60,format=yuv420p")
-        r = subprocess.run([str(FF), "-y", "-hide_banner", "-loglevel", "error",
-                            "-framerate", f"{info['fps']:.6f}", "-i", str(fout / "f%05d.png"),
-                            "-vf", vf, "-an", *enc_args(), "-t", f"{seg_dur:.3f}", str(seg)],
-                           capture_output=True, text=True)
-        shutil.rmtree(fin, ignore_errors=True); shutil.rmtree(fout, ignore_errors=True)
-        if r.returncode != 0 or not done_ok(seg, round(seg_dur * 60)):
-            log(f"seg encode FAIL {src.name} seg{si} {(r.stderr or '')[-200:]}"); return False
         log(f"  {src.name} seg {si+1}/{len(bounds)} ok (free {free_gb():.1f} GB)")
         if free_gb() < 5:
             log("DISK LOW - abort"); return False

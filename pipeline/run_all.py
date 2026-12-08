@@ -111,6 +111,11 @@ def main():
         for line in tail:
             lib.log(f"    {line}")
         if r.returncode != 0:
+            # capture_output swallows the stage's stderr - without this,
+            # every traceback dies invisible (the 2026-12-06 retiming
+            # crash cost hours because rc=1 arrived with no cause)
+            for line in (r.stderr or "").strip().splitlines()[-8:]:
+                lib.log(f"    ! {line}")
             lib.log(f"--- {name}: FAILED rc={r.returncode}")
             return r.returncode
         state[name] = {"fingerprint": fp,

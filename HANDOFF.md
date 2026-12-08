@@ -1,3 +1,50 @@
+# HANDOFF - 2026-12-07 - CHAIN RECOVERY + FULL-MATERIAL BUILD RUN (v1.5.1)
+
+## State at handoff
+- One unattended chain is doing everything (schtask `hyperporn-fullchain`,
+  pipeline/qc/chain_full_builds.bat, log pipeline/qc/full_chain.log,
+  done marker pipeline/qc/full_chain.done). Stage 1 retiming prep is
+  running (19:52+); stage 2 poolB_src tier cut is the ~31h pole; stage
+  3 re-retimes stragglers + poolB_src; stage 4 render_variants builds
+  1x + 1.05x x w50/w100/w100e2 and muxes the 140 BPM bed onto each.
+- USER DECISIONS 2026-12-07: (1) build the 50-clip material - wait for
+  poolB_src, drip1/ext05/ext06 stay out; (2) fix the paging file (I
+  set C: to system-managed; the UAC prompt needs their click and the
+  change lands on next boot).
+- Why the 12-06 chain died (both crashes had one root cause: the box
+  ran out of COMMIT SPACE): s01 died on an ffprobe spawn failure with
+  its traceback swallowed by run_all's capture_output (rc=1, no
+  cause), and ESRGAN seg10 died 0xC0000005 in the poolB cut. Fixes
+  landed: s01 per-clip try/except + freshness-aware verify-skip (a
+  retimed clip must be newer than its source - frame verify is
+  content-blind and would have kept pre-shadow-fix colors and old-tier
+  ext07/ext12/magnific forever), run_all logs stage stderr tails,
+  render_variants tolerates a not-yet-existing beatgrid at seed time,
+  upscale1080 retries each segment 3x.
+- Storage re-plan (STORAGE.md): atoms + builds junctions -> C: (1.1TB
+  free). 6 full-material builds + beds ≈ 350GB; the 12-05 targets
+  (I: 87GB / L: 52GB) could not hold it. retimed stays on D: (85GB).
+- Tests: 13/13 green at handoff. test_weave_plan_totals still locks
+  the OLD 18-clip beatgrid totals - it MUST be updated once the new
+  1x/1.05x grids land (intentional drift, TODO notes it).
+
+## What the next session should do
+1. `tail pipeline/qc/full_chain.log` + `schtasks /Query /TN
+   hyperporn-fullchain` to see where the chain is. All stages are
+   verify-skip resumable: re-running the bat continues, never
+   restarts. If stage 2 died twice in a row, check commit space first
+   (`Get-CimInstance Win32_OperatingSystem | select FreeVirtualMemory`)
+   before touching code.
+2. When stage 4 finishes: user eyeballs the 6 builds + beds -> pick or
+   blend -> AB_TEST.md (veto rule: quads first).
+3. After the new beatgrids exist: update test_weave_plan_totals with
+   the new expected atom totals, run pytest, commit.
+4. Deferred: _sm/_ai rename to neutral codes (only after the queue
+   drains); episode rebuild from the up1080 library; the max tier
+   stays frozen until full Topaz works.
+
+---
+
 # HANDOFF - 2026-12-03 - KEEPER DELIVERED + VARIANTS GRINDING (v1.3.7)
 
 ## State at handoff

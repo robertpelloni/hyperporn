@@ -10,5 +10,10 @@ if not exist G:\hyperporn\pipeline\qc\tier_shadowpass.done (
   timeout /t 60 /nobreak >nul
   goto wait
 )
+:wait2
+if not exist G:\hyperporn\pipeline\qc\tier_blacktrim.done (
+  timeout /t 60 /nobreak >nul
+  goto wait2
+)
 cd /d G:\hyperporn
 python pipeline\render_variants.py > pipeline\render_variants_run.log 2>&1

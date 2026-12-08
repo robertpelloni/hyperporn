@@ -1,5 +1,28 @@
 # TODO
 
+- IN FLIGHT (2026-12-07 19:52): `hyperporn-fullchain` schtask running
+  pipeline/qc/chain_full_builds.bat (log pipeline/qc/full_chain.log,
+  marker pipeline/qc/full_chain.done): stage 1 retiming prep for the
+  49 tiered clips at 1x + 1.05x (stale/racy outputs from the 12-06
+  crash run re-cut via the new freshness-aware skip) -> stage 2
+  poolB_src x4->4K->1080p tier cut (~31h long pole, 3-attempt
+  per-segment retry) -> stage 3 retiming final (stragglers +
+  poolB_src) -> stage 4 render_variants: 6 builds (1x + 1.05x x
+  w50/w100/w100e2) + 140 BPM bed mux. USER DECISION 2026-12-07: build
+  the 50-clip material (poolB_src in; drip1/ext05/ext06 remain
+  un-tiered and out of scope). DO NOT move _sm/_ai or _up1080 sources
+  mid-run. After the new 1x/1.05x beatgrids land,
+  tests/test_pipeline.py::test_weave_plan_totals needs its expected
+  totals updated (it locks the OLD 18-clip numbers) - intentional
+  drift, update before calling tests green.
+- BLOCKER TO WATCH (2026-12-07): the box nearly ran out of commit
+  space (paging file exhausted -> ESRGAN seg AV + invisible s01 crash
+  on 12-06/07). User approved system-managed pagefile on C: - the UAC
+  prompt must be accepted and the change takes effect after reboot.
+  Until then heavy jobs can still crash; the chain retries absorb it.
+- THEN (user): eyeball 6 builds (w50/w100/w100e2 x 1x/1.05x) + beds ->
+  pick/blend -> update AB_TEST.md (veto rule: quads first).
+
 - IN FLIGHT (2026-12-04 21:51): _max1080 queue running under the
   schtasks task `hyperporn-queue` (service parent = survives process
   cleanup; log upscale_max_sp_20261204.log) with v1.5.0's single-pass

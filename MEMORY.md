@@ -19,6 +19,25 @@
 - Verification culture: ffprobe frame counts, fold ratios,
   aHash sequence matching, VMAF. `tests/test_pipeline.py`
   locks these facts; run it after any move/rebuild.
+- Verify-skip is CONTENT-BLIND (2026-12-07): a frame-count verify
+  happily reuses an output baked from the WRONG pixels - retimed
+  clips cut while their tier file was being re-baked (shadow fix),
+  or from a previous tier's source with matching frame counts.
+  Cheap fix: skip only when the output's mtime >= its source's
+  (s01_retime._fresh). Apply the same rule anywhere verify-skip
+  reuses derived media.
+- capture_output swallows tracebacks (2026-12-07): run_all ran
+  stages with capture_output=True and logged only the stdout tail,
+  so an uncaught exception arrived as a bare 'rc=1' with no cause -
+  cost hours of misdiagnosis. Any orchestrator that captures a
+  child's output MUST print the stderr tail on failure.
+- Commit space is a real resource (2026-12-07): free PHYSICAL ram
+  is not the limit - Windows commit (pagefile) was exhausted by
+  Ableton/node/Tabby + three ffmpeg passes and surfaced as an
+  ffprobe spawn failure and an ESRGAN 0xC0000005 mid-segment.
+  When processes die with spawn errors or AV codes under load,
+  check FreeVirtualMemory before debugging code. Heavy grinds run
+  serialized; the pagefile is system-managed on C: after a reboot.
 - ffmpeg seek semantics (learned the hard way, v1.3.2): output
   seek (`-i f -ss t`) decodes from frame 0 every call - fine for
   one-offs, O(n^2) for per-atom cutting (~2 atoms/h at scale).
