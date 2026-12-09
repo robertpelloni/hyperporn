@@ -14,6 +14,19 @@
 *.ts
 *.m2ts
 
+# Extracted still frames (VISION: the public repo carries code and
+# docs, never media or frames). QC evidence lives as .md tables from
+# 2026-12-09; framecheck/ and pipeline/qc/*.png stay on disk only.
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.bmp
+*.webp
+
+# Runtime PID files (process state, machine-local)
+*.pid
+
 # Ignore large generated outputs
 *.zip
 *.tar.gz
