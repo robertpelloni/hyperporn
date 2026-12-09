@@ -27,6 +27,10 @@ The project is DONE when: (1) _max1080 queue finishes or is explicitly frozen by
 starts without a benchmark + A/B gate (AB_TEST.md).
 
 ## Next (ranked)
+0. REBOOT the box when the chain pauses naturally: lands the system-
+   managed pagefile (registry-set 2026-12-08) AND clears 3 unkillable
+   zombie ESRGAN processes (crashed 2026-12-09 12:34, stuck in the GPU
+   driver - survive taskkill /F; suspected VRAM hogs on the 3GB card).
 1. User picks/blends among keeper + dip variants (w50/w100/w100e2/w75) once
    render_variants.py finishes - record pick in AB_TEST.md (veto rule: quads first)
 2. Finish or freeze the _max1080 queue (tail: drip1/ext05/ext06/pool-B; or one rented-GPU day - IDEAS.md)
@@ -39,7 +43,17 @@ starts without a benchmark + A/B gate (AB_TEST.md).
 4. Optional episode remasters from the max library; optional strobe-free variants (mask-depth flag)
 5. Manifest-driven single pipeline + content-addressed stage cache (ChatGPT #2/#3) - partially done (run_all fingerprints + recipe stamps)
 6. Git lock resolution when the external holder releases (resync main index)
+7. vendor/topaz-ffmpeg upstream sync (measured 2026-12-09: 4,229 commits
+   behind FFmpeg/FFmpeg master, 1,019 fork commits - mostly Azure/conan/
+   packaging tooling). A test merge conflicts in 64 core files, so this
+   is a scheduled batch-merge project (the fork's own history shows
+   'merge: upstream/master - N new FFmpeg commits' style syncs), not a
+   drive-by. Cherry-pick fork features forward; never resolve 64 files
+   without the icx/conan build to verify.
 
 ## Layout
-Single repo, no submodules in G: (C: checkout carries ComfyUI/sd-scripts/topaz-ffmpeg
-submodules, pinned on purpose). See STORAGE.md and DEPLOY.md for the working layout.
+Single repo with three pinned submodules under `vendor/` (ComfyUI,
+sd-scripts, topaz-ffmpeg - initialized 2026-12-09 at their recorded
+commits; the C: checkout carries parallel copies). `vendor/topaz-ffmpeg`
+is a fork of FFmpeg/FFmpeg (see Next #7 for its sync plan). See
+STORAGE.md and DEPLOY.md for the working layout.

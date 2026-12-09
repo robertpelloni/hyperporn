@@ -1,3 +1,60 @@
+# HANDOFF - 2026-12-09 - AUTONOMOUS ORCHESTRATION PASS + x2 SWEEP LIVE (v1.5.3)
+
+## State at handoff
+- poolB_src tier cut mid-flight: 232/539 segs at 15:50. x2 from seg 165
+  (USER DECISION 2026-12-09: x2 over x4 for 540p - the 164 x4 segments
+  are kept and the quality seam sits ~27 min into the clip). Pace tracks
+  workstation load: ~2 min/seg overnight, 8-10 min/seg under daytime
+  contention. Do not trust a single pace sample for ETA math.
+- Chain self-heals: schtask `hyperporn-fullchain` restarts the bat every
+  15 min (IgnoreNew, no execution limit). An UNIDENTIFIED external killer
+  hit it 3x on 12-09 (2 silent python terminations + 1 console Ctrl+C;
+  Task Scheduler operational log disabled so attribution failed).
+- realesr-animevideov3-x2.bin was MISSING from the install (only the
+  .param skeleton + x4 weights): ESRGAN crashed on model load
+  (rc=3221226505, 0/300 frames, WER Event 1000 x3) and 3 instant retries
+  looked like a corrupt segment. x2+x3 weights restored from the official
+  realesrgan-ncnn-vulkan-20220424-windows.zip. Lesson: a .param without
+  its .bin is a crash, not a warning.
+- 3 zombie ESRGAN processes (crashed 12:34:29-12:35:11) are UNKILLABLE -
+  `taskkill /F` is refused, they are stuck in the GPU driver post-crash
+  and likely hold VRAM on the 3GB GTX 1060 (32 GPU contexts listed).
+  Only a REBOOT clears them - the same reboot that lands the system-
+  managed pagefile. This is the highest-value maintenance action.
+- Git: main at 0690081+ (v1.5.2), pushed. 172 extracted content frames +
+  2 .pid files untracked per VISION ("public repo carries code and docs,
+  never media or frames"); files preserved on disk, but they remain in
+  PUSHED HISTORY - a filter-repo purge would rewrite public history and
+  force-push, so it is a USER DECISION.
+- Submodules initialized at pinned commits (vendor/ComfyUI, vendor/
+  sd-scripts, vendor/topaz-ffmpeg). Fork sync measured 2026-12-09:
+  4,229 commits behind FFmpeg/FFmpeg master with 1,019 own commits
+  (Azure/conan/packaging tooling). A test merge conflicts in 64 core
+  files -> scheduled as ROADMAP Next #7 (batch-merge with build infra),
+  never a drive-by resolution.
+- Secrets sweep clean (no keys/tokens in tracked text; keyword hits are
+  lyrics + prose). `pi_tail.txt` is session-log debris tracked in the
+  public repo (no secrets) - user call whether to untrack.
+- Multi-model consensus BLOCKED on user input: the muse.ai tab serves
+  the logged-out landing page, no ChatGPT/Gemini tabs exist (37 tabs
+  audited), and the HyperNexus session bus is empty. The prepared debate
+  prompt is `pipeline/qc/HPN-CONSENSUS-1209.md` - paste it into the HPN
+  Muse thread once the lane is up and fold the verdicts into ROADMAP.
+
+## What the next session should do
+1. Chain health: `schtasks /Query /TN hyperporn-fullchain` +
+   `tail pipeline/qc/full_chain.log`. The 15-min tick revives anything
+   dead; a frozen log + no python = waiting on the tick.
+2. REBOOT at the next natural pause (or any kill window): clears the 3
+   unkillable zombie ESRGANs and lands the pagefile fix. Expect the
+   segment pace to recover toward ~2 min/seg afterwards.
+3. Run HPN-CONSENSUS-1209.md through muse.ai when logged in.
+4. After stage 4: previous handoff's steps still stand (user eyeballs
+   the 6 builds + beds -> AB_TEST.md; then update
+   test_weave_plan_totals for the new grids).
+
+---
+
 # HANDOFF - 2026-12-07 - CHAIN RECOVERY + FULL-MATERIAL BUILD RUN (v1.5.1)
 
 ## State at handoff
