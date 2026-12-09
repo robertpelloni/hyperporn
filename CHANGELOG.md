@@ -1,5 +1,36 @@
 # CHANGELOG
 
+## 2026-12-09 - x2 for 540p, model-weights crash fix, hang-proofing (v1.5.2)
+
+- USER DECISION: poolB_src (540p) rides x2 from segment 165 on - the x4
+  4K->1080p supersample cost 7-25 min/segment vs ~2 min at x2. The 164
+  segments cut at x4 are kept (already 1080p60; the seam sits ~27 min
+  into the clip). <=480p keeps x4 (x2 cannot reach 1080p); 720p keeps
+  x2 -> 1440p -> 1080p supersample.
+- realesr-animevideov3-x2.bin was MISSING from the install (only the
+  .param skeleton + x4 weights): the exe crashed on model load
+  (rc=3221226505, 0/300 frames, WER Event 1000 x3) and three instant
+  retries looked like a corrupt segment. x2 + x3 weights restored from
+  the official realesrgan-ncnn-vulkan-20220424-windows.zip and smoke-
+  tested. Lesson: a .param without its .bin is a crash, not a warning.
+- Hang-proofing (150faff): lib.run/probe/probe_real_frames carry hard
+  timeouts (4h / 15 min / 30 min); upscale1080 wraps _cut_seg in
+  try/except inside the 3-attempt retry (timeouts/OS errors retry
+  instead of killing the clip) and caps ESRGAN at 2h. An orphaned s01
+  once sat 50 min blocked on a hung child - a grinder must fail a
+  step, never hang it.
+- chain_full_builds.bat: the schtask restarts every 15 min (IgnoreNew,
+  no execution limit, RestartCount 3/1min) instead of hourly. An
+  unidentified external killer hit the chain 3x on 12-09 (2 silent
+  python terminations + 1 console Ctrl+C; Task Scheduler operational
+  log disabled so the killer is unattributed). Verify-skip resume
+  makes a restart cost ~5 min, so kills now cost <=15 min.
+- 3 zombie ESRGAN processes from the 12:34 model-crash era put down by
+  PID (they had been stealing GPU from the live chain for 2.7h).
+- Git hygiene (6f9cfb1): 172 extracted content frames + 2 .pid files
+  untracked per VISION (public repo = code and docs only). Frames
+  remain in pushed history; history remediation is a user decision.
+
 ## 2026-12-07 - Crash-proof the chain, re-plan storage, restart the builds
 
 - The 2026-12-06 build chain died twice in one evening and both

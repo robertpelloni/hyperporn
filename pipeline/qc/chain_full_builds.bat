@@ -1,6 +1,12 @@
 @echo off
 rem chain_full_builds.bat - 2026-12-07 recovery chain.
 rem
+rem Runs under schtask hyperporn-fullchain (HOURLY): every stage is
+rem verify-skip resumable, so if the tree is killed mid-flight (commit
+rem exhaustion got it on 12-07 02:40 and again before) the next hourly
+rem trigger re-enters where it stopped. MultipleInstances=IgnoreNew
+rem keeps two copies from ever writing the same outputs.
+rem
 rem User 2026-12-07: wait for poolB_src, then build the 50-clip material
 rem at 1x + 1.05x x w50/w100/w100e2 (each with its tempo-locked 140 BPM
 rem bed). Stage order is deliberate:

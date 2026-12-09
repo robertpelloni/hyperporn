@@ -5,8 +5,10 @@
   marker pipeline/qc/full_chain.done): stage 1 retiming prep for the
   49 tiered clips at 1x + 1.05x (stale/racy outputs from the 12-06
   crash run re-cut via the new freshness-aware skip) -> stage 2
-  poolB_src x4->4K->1080p tier cut (~31h long pole, 3-attempt
-  per-segment retry) -> stage 3 retiming final (stragglers +
+  poolB_src tier cut (x4 segs 0-163 kept; x2 from seg 165 per USER
+  DECISION 2026-12-09, ~2 min/seg - the x2 model weights were missing
+  from the install and had to be restored from the official ncnn zip,
+  see CHANGELOG 2026-12-09; 3-attempt per-segment retry) -> stage 3 retiming final (stragglers +
   poolB_src) -> stage 4 render_variants: 6 builds (1x + 1.05x x
   w50/w100/w100e2) + 140 BPM bed mux. USER DECISION 2026-12-07: build
   the 50-clip material (poolB_src in; drip1/ext05/ext06 remain
@@ -15,11 +17,22 @@
   tests/test_pipeline.py::test_weave_plan_totals needs its expected
   totals updated (it locks the OLD 18-clip numbers) - intentional
   drift, update before calling tests green.
-- BLOCKER TO WATCH (2026-12-07): the box nearly ran out of commit
-  space (paging file exhausted -> ESRGAN seg AV + invisible s01 crash
-  on 12-06/07). User approved system-managed pagefile on C: - the UAC
-  prompt must be accepted and the change takes effect after reboot.
-  Until then heavy jobs can still crash; the chain retries absorb it.
+- BLOCKER TO WATCH (2026-12-08): commit-space exhaustion KILLED the
+  chain tree again at 02:40 (mid ext15@1.05x encode - corrupt partial
+  deleted; 'Last Result -1', everything gone at once, same disease as
+  12-06/07). The box was running next-build/playwright/dev tests at
+  the time. Mitigation now in place: schtask hyperporn-fullchain
+  restarts the bat every 15 min (IgnoreNew) with verify-skip resume,
+  so a dead tree self-heals within 15 min. User approved system-
+  managed pagefile on C: (set in registry; set_pagefile.ps1 records
+  it; takes effect after REBOOT) - until the reboot, expect
+  occasional kills and don't trust a quiet log. 2026-12-09: 3
+  unidentified external kills (2 silent python terminations + 1
+  console Ctrl+C; Task Scheduler operational log disabled) - the
+  leash absorbs them, root cause unfound. Check chain health:
+  `schtasks /Query /TN hyperporn-fullchain` plus
+  `tail pipeline/qc/full_chain.log` (frozen log + no python = dead,
+  wait for the 15-min tick or /Run it).
 - THEN (user): eyeball 6 builds (w50/w100/w100e2 x 1x/1.05x) + beds ->
   pick/blend -> update AB_TEST.md (veto rule: quads first).
 
