@@ -84,16 +84,18 @@ def _cut_seg(src, info, clip_work, si, start, seg_dur):
         if r.returncode != 0:
             log(f"extract FAIL {src.name} seg{si}"); return False
         src_frames = len(list(fin.glob("*.png")))
-        # x4 when the source is small enough that x4 still lands at/below
-        # 4K (960x540 x4 = exactly 3840x2160): <=480p NEEDS x4 just to reach
-        # 1080p, and 540p (poolB_src) gets x4 for the 4K->1080p supersample
-        # (user 2026-12-06). 720p stays x2 -> 1440p -> 1080p: already a
-        # supersample, and x4 would overshoot past 4K (2880p) for little gain.
-        scale = "4" if info["h"] <= 540 else "2"
+        # Scale policy (user 2026-12-09): 540p (poolB_src) rides x2, not
+        # x4. x4 on 960x540 is the 4K->1080p supersample (nicer, ~2x
+        # slower per segment); after 164 x4 segments the user chose
+        # speed for the rest - those 164 stay (already 1080p60 segments;
+        # the seam sits ~27 min into the clip). <=480p keeps x4 because
+        # x2 would not even reach 1080p. 720p stays x2 -> 1440p -> 1080p
+        # (already a supersample).
+        scale = "4" if info["h"] <= 480 else "2"
         r = subprocess.run([str(ESR), "-i", str(fin), "-o", str(fout),
                             "-n", f"realesr-animevideov3-x{scale}", "-s", scale,
                             "-t", "256", "-g", "0", "-j", "1:1:1", "-f", "png"],
-                           capture_output=True, text=True)
+                           capture_output=True, text=True, timeout=7200)
         up_frames = len(list(fout.glob("*.png"))) if fout.exists() else 0
         if r.returncode != 0 or up_frames != src_frames:
             log(f"esrgan FAIL {src.name} seg{si} rc={r.returncode} {up_frames}/{src_frames}")
@@ -130,7 +132,11 @@ def run_ai(src, dst, info, clip_work):
             continue
         ok = False
         for attempt in (1, 2, 3):
-            ok = _cut_seg(src, info, clip_work, si, start, seg_dur)
+            try:
+                ok = _cut_seg(src, info, clip_work, si, start, seg_dur)
+            except Exception as e:  # timeout/OS errors: retry, never hang
+                log(f"  {src.name} seg{si} attempt {attempt}/3 crashed: "
+                    f"{type(e).__name__}: {str(e)[-120:]}")
             if ok:
                 break
             # Transient failures happen at scale: 2026-12-07 seg10 died

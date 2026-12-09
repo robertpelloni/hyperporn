@@ -53,7 +53,7 @@ def probe(path):
         [str(FP), "-v", "error", "-show_entries",
          "stream=codec_type,width,height,avg_frame_rate,nb_frames",
          "-show_entries", "format=duration", "-of", "json", str(path)],
-        capture_output=True, text=True)
+        capture_output=True, text=True, timeout=900)
     try:
         d = json.loads(r.stdout)
         v = next(s for s in d["streams"] if s["codec_type"] == "video")
@@ -104,10 +104,13 @@ def probe_real_frames(path):
             return int(cache[key])
         except (TypeError, ValueError):
             pass  # corrupt cache entry: fall through to a fresh count
-    r = subprocess.run(
-        [str(FP), "-v", "error", "-select_streams", "v:0",
-         "-show_entries", "packet=pts_time", "-of", "csv=p=0", str(path)],
-        capture_output=True, text=True)
+    try:
+        r = subprocess.run(
+            [str(FP), "-v", "error", "-select_streams", "v:0",
+             "-show_entries", "packet=pts_time", "-of", "csv=p=0", str(path)],
+            capture_output=True, text=True, timeout=1800)
+    except subprocess.TimeoutExpired:
+        return 0  # never cached; a later call retries
     rows = [x.strip() for x in (r.stdout or "").splitlines() if x.strip()]
     if not rows:
         return 0
@@ -344,5 +347,16 @@ def recipe(cfg):
             "encoder": cfg["encoder"]}
 
 
-def run(cmd):
-    return subprocess.run(cmd, capture_output=True, text=True)
+def run(cmd, timeout=4 * 3600):
+    """Subprocess with a hard timeout.
+
+    2026-12-08: an orphaned s01 sat blocked for 50 min on a hung
+    child and stalled the whole chain - a grinder must fail a step,
+    never hang it. On timeout the child is killed and a synthetic
+    failure is returned so callers' rc checks behave normally."""
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True,
+                              timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return subprocess.CompletedProcess(
+            cmd, 1, "", f"TIMEOUT (killed after {timeout}s)")
