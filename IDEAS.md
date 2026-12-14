@@ -1,5 +1,23 @@
 # IDEAS (aggressive, unfiltered - none committed)
 
+- **Hybrid x2/x4 routing by segment content** (2026-12-09): the x2
+  switch bought ~4x throughput with a quality seam at 27 min. Sample
+  VMAF x2-vs-x4 on a per-segment basis and route only detail-critical
+  segments (close-ups, high-motion) through x4 - a mixed tier at ~1/2
+  the x4 cost with no viewer-visible seam to explain.
+- **Repo topology: code-only public + private docs** (2026-12-09): the
+  172 extracted frames are out of HEAD but still live in pushed
+  history of a PUBLIC repo. A structural alternative to history
+  rewriting: move the doc/memory layer to a private sibling repo and
+  leave the public one strictly code + neutral docs. Cleaner than
+  filter-repo force-pushes, and future media can never leak again.
+- **Reboot-aware chain scheduler** (2026-12-09): zombie GPU-driver
+  processes can't be killed, only rebooted away. Teach the chain bat
+  to notice a segment freeze (no log growth for N minutes) and pause
+  the schtask with a 'safe to reboot' marker file, so the user (or a
+  scheduled task) can reboot at a clean boundary instead of losing
+  work to a mid-segment death.
+
 - **Dip at assemble time, not cut time** (biggest pipeline lever
   left): atoms currently bake the dip at cut time, so every dip
   variant = full 6,140-atom re-cut (~2h). If s04 cut atoms CLEAN

@@ -155,8 +155,11 @@ def test_weave_plan_totals():
         for s in a + b:
             assert grid.get(s), f"{tag}/{s} missing from beatgrid"
         tot[tag] = sum(len(grid[s]) for s in a + b)
-    # 1x / 1.15x / 1.25x at BPM 140 with 18 clip pools (11a + 7b)
-    assert tot == {"1x": 7061, "1.15x": 6140, "1.25x": 5650}, tot
+    # 2026-12-07 full-material re-plan (user 2026-12-05): 1x is the
+    # whole _up1080 library (31a + 19b = 50 clips, 62400 atoms).
+    # 1.15x/1.25x stay locked to the older 18-clip keeper weave until
+    # they are rebuilt on purpose - update this table when they are.
+    assert tot == {"1x": 62400, "1.15x": 6140, "1.25x": 5650}, tot
 
 def test_mask_multiply_color():
     """The s04 mask multiply must happen in real RGB, never YUV.
@@ -351,3 +354,34 @@ def test_weave_cycles_shorter_pool():
         raise RuntimeError("weave accepted an empty pool")
     except ValueError:
         pass
+
+
+def test_recipe_match_none_safe():
+    """A missing recipe stamp must not crash the skip-guard.
+
+    2026-12-12: s05 wrote build.recipe.json only AFTER a successful
+    assemble, so a crash/kill in that window left plan+mp4 with no
+    stamp. The next run hit recipe_match(None, cfg) and died with
+    AttributeError instead of re-assembling (killed the whole
+    render_variants chain). None/non-dict stamps are a hard non-match;
+    callers self-heal a verified build by stamping it."""
+    lib = _load_module("lib", WORK / "pipeline" / "lib.py")
+    cfg = {
+        "dip": {"floor": 0.188, "position": "center",
+                "width": 0.5, "every": 1},
+        "bpm": 140, "fps": 60, "encoder": "h264_nvenc",
+    }
+    assert lib.recipe_match(None, cfg) is False
+    assert lib.recipe_match({}, cfg) is False  # empty dict has no dip
+    good = lib.recipe(cfg)
+    assert lib.recipe_match(good, cfg) is True
+    # old-format stamp (no width/every) matches ONLY the default-width
+    # equivalent - a width=0.5 cfg is a real drift, not a format gap
+    old = {"dip": {"floor": 0.188, "position": "center"},
+           "bpm": 140, "fps": 60, "encoder": "h264_nvenc"}
+    assert lib.recipe_match(old, cfg) is False
+    flat = dict(cfg, dip={"floor": 0.188, "position": "center",
+                          "width": 1.0, "every": 1})
+    assert lib.recipe_match(old, flat) is True
+    drifted = dict(good, bpm=141)
+    assert lib.recipe_match(drifted, cfg) is False

@@ -63,7 +63,7 @@ def run_pass(src, dst, info):
           "pad=1920:1080:(ow-iw)/2:(oh-ih)/2,fps=60,format=yuv420p")
     cmd = [str(FF), "-y", "-hide_banner", "-loglevel", "error", "-i", str(src),
            "-vf", vf, "-map", "0:v:0", "-map", "0:a?", *enc_args(),
-           "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
+           "-c:a", "flac", "-ar", "48000", "-ac", "2",
            "-movflags", "+faststart", str(dst)]
     r = subprocess.run(cmd, capture_output=True, text=True)
     return r.returncode == 0
@@ -161,7 +161,7 @@ def run_ai(src, dst, info, clip_work):
         log(f"concat FAIL {src.name}"); return False
     r = subprocess.run([str(FF), "-y", "-hide_banner", "-loglevel", "error",
                         "-i", str(tmp), "-i", str(src), "-map", "0:v", "-map", "1:a?",
-                        "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
+                        "-c:v", "copy", "-c:a", "flac", "-ar", "48000",
                         "-ac", "2", "-movflags", "+faststart", str(dst)],
                        capture_output=True, text=True)
     return r.returncode == 0

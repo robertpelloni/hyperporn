@@ -24,8 +24,8 @@ optional; it degrades to n/a when libvmaf is absent) so the 2GB
 tradeoff is a number the user can look at, not a surprise.
 
 Bitrate budget: target_bits * 0.99 for muxing overhead, minus the
-audio track (AAC 128k when the source has audio - distribution-grade,
-saves the budget for video), divided by duration. Episodes land at
+audio track (AAC 320k when the source has audio - high-quality,
+size budget comes out of video, never audio), divided by duration. Episodes land at
 ~1.9 Mbps (1080p60 at that rate is soft but that IS the 2GB constraint
 for 2.4h of content); the keeper lands at ~6 Mbps (comfortable).
 
@@ -42,7 +42,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lib
 
 TARGET_BYTES = 2_000_000_000   # 2 GB decimal - safe under any "2GB" limit
-AUDIO_KBPS = 128               # distribution-grade audio; video gets the rest
+AUDIO_KBPS = 320               # high-quality audio (spec 2b); video takes what is left
 SIZE_SLACK = 0.98              # retry threshold: re-encode if >102% of target
 VMAF_WINDOWS = [(0.3, 10.0), (0.6, 10.0)]  # (position fraction, seconds)
 

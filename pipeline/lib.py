@@ -182,6 +182,12 @@ def recipe_match(saved, cfg):
     existed still match their equivalent config (missing = default).
     A format bump must never invalidate finished builds.
     """
+    # A missing/None stamp never matches: the caller must rebuild (or
+    # self-heal a verified build). Passing None here used to crash the
+    # whole assemble step on the second run of a failed build.
+    if not isinstance(saved, dict):
+        return False
+
     def norm(r):
         d = dict(r.get("dip", {}))
         return {"dip": {"floor": d.get("floor"),

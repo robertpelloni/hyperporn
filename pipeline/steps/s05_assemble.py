@@ -69,6 +69,15 @@ def main():
         rec_f = out_dir / "build.recipe.json"
         saved_rec = (json.loads(rec_f.read_text(encoding="utf-8"))
                      if rec_f.exists() else None)
+        # Self-heal: the stamp used to be written AFTER assemble, so a
+        # kill in that window left a verified build without one and the
+        # skip-check crashed (recipe_match(None)). Stamp it and skip.
+        if (saved == seq and saved_rec is None and dst.exists()
+                and lib.verify(dst, total)):
+            rec_f.write_text(json.dumps(lib.recipe(cfg), indent=1),
+                             encoding="utf-8")
+            lib.log(f"{tag}: stamped missing recipe on verified build, skip")
+            continue
         if saved == seq and lib.recipe_match(saved_rec, cfg) \
                 and lib.verify(dst, total):
             lib.log(f"{tag}: build.mp4 exists ({total}f), skip")
@@ -86,6 +95,11 @@ def main():
                     lib.log(f"{tag}: purged {n} stale atoms (build verified)")
             continue
         plan_f.write_text(json.dumps(seq, indent=1), encoding="utf-8")
+        # Stamp the recipe WITH the plan (not after assemble): a crash
+        # mid-assemble must leave a stampable state, not a stranded plan
+        # that trips recipe_match(None) on every retry.
+        rec_f.write_text(json.dumps(lib.recipe(cfg), indent=1),
+                         encoding="utf-8")
         # concat list references per-atom files cut by s04
         listf = out_dir / "concat.txt"
         with listf.open("w", encoding="utf-8") as f:
@@ -100,10 +114,6 @@ def main():
             lib.log(f"{tag}: assemble FAIL {(r.stderr or '')[-200:]}")
             return 1
         lib.log(f"{tag}: OK {dst} ({total} frames)")
-        # recipe stamps exactly what the atoms were baked with - the
-        # skip-guards refuse to reuse a build whose recipe drifted
-        rec_f.write_text(json.dumps(lib.recipe(cfg), indent=1),
-                         encoding="utf-8")
         if cfg.get("purge_atoms_after_build"):
             # atoms are verifiable intermediates: rebuildable from s04,
             # so reclaim them once the build itself passed verification

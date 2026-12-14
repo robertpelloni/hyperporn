@@ -33,15 +33,16 @@ STATE = lib.PIPE / "out" / "state.json"
 
 
 def state_file(cfg):
-    """Per-dip-variant stage state.
+    """Per-speed-per-dip stage state.
 
-    Several dip recipes run through this chain (render_variants.py);
-    a shared state file would make every variant look stale after
-    another one ran. Fingerprints still guarantee correctness (a
-    mismatch just re-runs), but per-variant files keep the skip
-    bookkeeping honest and --status readable.
+    Several dip recipes AND several speeds run through this chain
+    (render_variants.py). A key of only dip_tag makes 1x_w100 and
+    1.15x_w100 share one file: each run invalidates the other's
+    fingerprints and pays a full atom verify-tax on resume. out_key
+    (speed+bpm+dip) is the same identity the atoms/builds dirs use.
     """
-    return lib.PIPE / "out" / f"state{lib.dip_tag(cfg)}.json"
+    tag = f"{cfg['speeds'][0]:g}x"
+    return lib.PIPE / "out" / f"state_{lib.out_key(cfg, tag)}.json"
 
 
 def fingerprint(cfg, sources):

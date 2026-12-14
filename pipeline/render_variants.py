@@ -221,7 +221,7 @@ def mux_bed(label, speed=None):
         [str(ff), "-y", "-v", "error", "-i", str(src),
          "-stream_loop", "-1", "-i", str(bed),
          "-map", "0:v", "-map", "1:a", "-t", f"{dur:.3f}",
-         "-c:v", "copy", "-c:a", "aac", "-b:a", "256k",
+         "-c:v", "copy", "-c:a", "flac", "-ar", "48000", "-ac", "2",
          "-movflags", "+faststart", str(dst)],
         capture_output=True, text=True)
     if r.returncode != 0 or not dst.exists():

@@ -56,7 +56,7 @@ def retime(src, dst, speed, enc):
                  "-af", f"atempo={speed}",
                  "-c:v", enc["codec"], "-preset", enc["preset"],
                  "-cq", str(enc["cq"]), "-b:v", "0",
-                 "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
+                 "-c:a", "flac", "-ar", "48000",
                  "-movflags", "+faststart", str(dst)])
     if r.returncode != 0 or not lib.verify(dst, expect):
         return f"FAIL {(r.stderr or '')[-160:]}"

@@ -17,6 +17,29 @@
   tests/test_pipeline.py::test_weave_plan_totals needs its expected
   totals updated (it locks the OLD 18-clip numbers) - intentional
   drift, update before calling tests green.
+- IN FLIGHT (2026-12-10 14:30): stage 4 live - 1x_bpm140_w100 atoms
+  ~87% (54k/62400, 50-clip full material 31a+19b). After this variant
+  the driver still owes 1x w100e2 + w50, then 1.05x w100/w100e2/w50,
+  each with bed mux. full_chain.done is STALE (Wed 12/09 12:22 - an
+  earlier run's marker); the bat overwrites it when the current
+  render_variants tree exits. schtask IgnoreNew is working (Last
+  Result 0x800710E0 = refused new instance while one runs).
+- DONE (2026-12-10): test_weave_plan_totals re-locked to the 50-clip
+  1x plan (62400 atoms, 31a+19b); 1.15x/1.25x stay on the old 18-clip
+  numbers until rebuilt on purpose. run_all.state_file() now keys on
+  out_key (speed+bpm+dip) so 1x_w100 and 1.15x_w100 no longer share
+  one state file and pay a cross-variant verify-tax. Old state_w*.json
+  names left in place (the in-flight run_all still writes them).
+- UNCOMMITTED audiofix (2026-12-10, .bak-2026-12-10-audiofix siblings):
+  s01_retime aac 192k -> flac; mux_bed aac 256k -> flac 48k stereo;
+  dist_2gb AUDIO_KBPS 128 -> 320. The in-flight render_variants still
+  has the OLD mux_bed (aac) loaded in memory - do NOT restart the
+  chain for this (restart pays a 54k-atom verify-tax). After the 6
+  builds land, re-mux every build_140bed.mp4 through the new mux_bed
+  (or run render_variants.mux_bed per label/speed). Existing retimed
+  1x/1.05x clips are already aac; they are intermediates (s05 weave
+  drops source audio) so leaving them is fine unless the user wants
+  flac intermediates too.
 - BLOCKER TO WATCH (2026-12-08): commit-space exhaustion KILLED the
   chain tree again at 02:40 (mid ext15@1.05x encode - corrupt partial
   deleted; 'Last Result -1', everything gone at once, same disease as
