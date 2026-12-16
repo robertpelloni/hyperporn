@@ -172,7 +172,13 @@ def main():
     for folder in ("_sm", "_ai"):
         for src in sorted((WORK / folder).glob("*.mp4")):
             info = probe(src)
-            tier = "pass" if (info["h"] >= 1080 or info["w"] >= 1920) else "ai"
+            if folder == "_sm" and info["h"] < 720:
+                # Sub-720p live-action: the anime-tuned ESRGAN melts faces
+                # (Robert bug report, 2026-12-15). Lanczos is soft but
+                # geometrically honest; AI tier keeps 720p+ and pool-B.
+                tier = "pass"
+            else:
+                tier = "pass" if (info["h"] >= 1080 or info["w"] >= 1920) else "ai"
             clips.append((folder, src, info, tier))
     clips.sort(key=lambda c: (0 if c[3] == "pass" else 1, c[2]["dur"]))
     for folder, src, info, tier in clips:

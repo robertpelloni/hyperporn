@@ -50,7 +50,7 @@ def retime(src, dst, speed, enc):
     if _fresh(dst, src) and lib.verify(dst, expect):
         return "skip"
     dst.parent.mkdir(parents=True, exist_ok=True)
-    vf = f"setpts=PTS/{speed},fps=60"
+    vf = f"setpts=PTS/{speed},fps=60,setpts=PTS-STARTPTS"
     r = lib.run([str(lib.FF), "-y", "-hide_banner", "-loglevel", "error",
                  "-i", str(src), "-vf", vf,
                  "-af", f"atempo={speed}",
