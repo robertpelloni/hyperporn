@@ -482,3 +482,12 @@ def test_probe_fps_prefers_nominal_rate():
     assert abs(lib._fps_from_rates("624/10", "312/5") - 62.4) < 1e-9
     # unknown nominal 0/0 -> average, never 0
     assert lib._fps_from_rates("60/1", "0/0") == 60.0
+
+
+def test_run_timeout_synthetic_failure():
+    """lib.run must not hang a step: timeout returns rc=1 + TIMEOUT stderr."""
+    import sys
+    lib = _load_module("lib", WORK / "pipeline" / "lib.py")
+    r = lib.run([sys.executable, "-c", "import time; time.sleep(3)"], timeout=1)
+    assert r.returncode == 1
+    assert "TIMEOUT" in (r.stderr or "")

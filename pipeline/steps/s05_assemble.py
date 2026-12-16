@@ -107,9 +107,12 @@ def main():
                 p = atm_root / lib.out_key(cfg, tag) / stem / f"a{idx:05d}.mp4"
                 f.write(f"file '{p.resolve().as_posix()}'\n")
         lib.log(f"{tag}: weaving {len(seq)} atoms ({total} frames)")
+        # 70k-atom concat + faststart in-place rewrite exceeds the 4h
+        # anti-hang default on a loaded box; 8h still hard-bounds the step.
         r = lib.run([str(lib.FF), "-y", "-hide_banner", "-loglevel", "error",
                      "-f", "concat", "-safe", "0", "-i", str(listf),
-                     "-c", "copy", "-movflags", "+faststart", str(dst)])
+                     "-c", "copy", "-movflags", "+faststart", str(dst)],
+                    timeout=8 * 3600)
         if r.returncode != 0 or not lib.verify(dst, total):
             lib.log(f"{tag}: assemble FAIL {(r.stderr or '')[-200:]}")
             return 1
