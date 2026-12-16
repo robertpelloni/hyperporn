@@ -385,3 +385,100 @@ def test_recipe_match_none_safe():
     assert lib.recipe_match(old, flat) is True
     drifted = dict(good, bpm=141)
     assert lib.recipe_match(drifted, cfg) is False
+
+
+def test_verify_tol_strictness():
+    """verify(tol=0) must reject a 1-frame-short file that verify(tol=3) accepts.
+
+    FRAME_TOL=3 at the atom level let ~50% of atoms drift 1 frame short
+    (2026-12-14: 25->24, 26->25), and the drift accumulated to 24,506
+    frames at build level.  s04 now passes tol=0 so short atoms are
+    re-cut instead of waved through; the default FRAME_TOL=3 remains
+    for build-level checks that sum exact plan counts.
+    """
+    lib = _load_module("lib", WORK / "pipeline" / "lib.py")
+    FFB = WORK / "tools" / "ffmpeg-7.1.1-essentials_build" / "bin"
+    tmp = WORK / "pipeline" / "out" / "_masks"
+    tmp.mkdir(parents=True, exist_ok=True)
+    short = tmp / "_test_tol_short.mp4"
+    exact = tmp / "_test_tol_exact.mp4"
+    for p, frames in ((short, 25), (exact, 26)):
+        subprocess.run([str(FFB / "ffmpeg.exe"), "-y", "-v", "error",
+                        "-f", "lavfi", "-i", "color=red:s=1920x1080:r=60:d=1",
+                        "-frames:v", str(frames), "-c:v", "libx264",
+                        "-preset", "ultrafast", "-qp", "0", str(p)],
+                       check=True, capture_output=True)
+    # 25-frame file vs want=26: tol=0 rejects, default tol=3 accepts
+    assert lib.verify(short, 26, tol=0) is False
+    assert lib.verify(short, 26) is True
+    assert lib.verify(short, 26, tol=1) is True
+    # 26-frame file vs want=26: always passes
+    assert lib.verify(exact, 26, tol=0) is True
+    assert lib.verify(exact, 26) is True
+
+
+def test_cut_atom_frame_exact():
+    """MASK_FC + trim must produce exactly want frames (no blend drop).
+
+    blend=shortest=1 dropped 1 frame on ~50% of atoms due to PTS
+    misalignment between mask and source-after-seek (2026-12-14).
+    cut_atom uses shortest=0 + trim=end_frame=N to bound the output.
+    This test runs the same filter chain s04 builds and checks the
+    frame count is exact.  Companion to test_mask_multiply_color
+    (which checks colour, not count).
+    """
+    s04 = _load_module("s04mod", WORK / "pipeline" / "steps" / "s04_atoms.py")
+    FFB = WORK / "tools" / "ffmpeg-7.1.1-essentials_build" / "bin"
+    tmp = WORK / "pipeline" / "out" / "_masks"
+    tmp.mkdir(parents=True, exist_ok=True)
+    want = 26
+    mask = tmp / f"_test_fe_mask{want}.mp4"
+    src = tmp / "_test_fe_src.mp4"
+    out = tmp / "_test_fe_out.mp4"
+    # 26-frame mask (same recipe as test_mask_multiply_color)
+    subprocess.run([str(FFB / "ffmpeg.exe"), "-y", "-v", "error",
+                    "-f", "lavfi", "-i", f"color=white:s=2x2:r=60:d=0.44",
+                    "-frames:v", str(want), "-c:v", "libx264", "-preset",
+                    "ultrafast", "-qp", "0", str(mask)],
+                   check=True, capture_output=True)
+    # 40-frame source (longer than want, like a real clip)
+    subprocess.run([str(FFB / "ffmpeg.exe"), "-y", "-v", "error",
+                    "-f", "lavfi", "-i", "color=red:s=1920x1080:r=60:d=1",
+                    "-frames:v", "40", "-c:v", "libx264", "-preset",
+                    "ultrafast", "-qp", "0", str(src)],
+                   check=True, capture_output=True)
+    # Same filter chain cut_atom builds: MASK_FC + trim=end_frame=want
+    fc = s04.MASK_FC + f",trim=end_frame={want}"
+    subprocess.run([str(FFB / "ffmpeg.exe"), "-y", "-v", "error",
+                    "-i", str(src), "-i", str(mask),
+                    "-filter_complex", fc,
+                    "-frames:v", str(want), str(out)],
+                   check=True, capture_output=True)
+    lib = _load_module("lib", WORK / "pipeline" / "lib.py")
+    i = lib.probe(out)
+    assert i["frames"] == want, f"frame-exact cut: want={want} got={i['frames']}"
+
+
+
+def test_probe_fps_prefers_nominal_rate():
+    """probe()["fps"] must come from r_frame_rate when it is a clean integer.
+
+    avg_frame_rate (nb_frames/duration) lies on concat output at
+    ~70k-seam scale: the 1.05x 33 GB build probed 64.0 with
+    r_frame_rate=60/1 while every atom was exact 60 fps (2026-12-14).
+    verify()'s fps gate reads probe()["fps"], so this decides whether
+    a frame-exact full build can ever pass.  Non-integer nominal rates
+    (NTSC 30000/1001) and unknown 0/0 fall back to the average.
+    """
+    lib = _load_module("lib", WORK / "pipeline" / "lib.py")
+    # concat-scale lie: avg drifted, nominal clean -> nominal wins
+    assert lib._fps_from_rates("1343607241/20993558", "60/1") == 60.0
+    # agreement: both clean and equal
+    assert lib._fps_from_rates("60/1", "60/1") == 60.0
+    # NTSC: nominal is not an integer -> average
+    assert abs(lib._fps_from_rates("30000/1001", "30000/1001")
+               - 30000 / 1001) < 1e-9
+    # both non-integer (setpts-era 62.4 output) -> average
+    assert abs(lib._fps_from_rates("624/10", "312/5") - 62.4) < 1e-9
+    # unknown nominal 0/0 -> average, never 0
+    assert lib._fps_from_rates("60/1", "0/0") == 60.0

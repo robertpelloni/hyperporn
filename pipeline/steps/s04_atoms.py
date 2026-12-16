@@ -51,19 +51,23 @@ def get_mask(length, dip, mdir):
 # failure ("multiply in RGB (format=gbrp), never YUV"); the v8 builders
 # obey it, this fast path regressed once and cost a full re-cut.
 # Regression test: tests/test_pipeline.py::test_mask_multiply_color.
+# shortest=0 (NOT shortest=1): the blend's shortest=1 drops 1 frame when
+# the mask PTS and source-after-seek PTS don't align exactly — observed
+# ~50% of atoms 1 frame short (2026-12-14). cut_atom appends
+# trim=end_frame=N to bound the output; see test_cut_atom_frame_exact.
 MASK_FC = ("[1:v]scale=1920:1080,format=gbrp[m];[0:v]format=gbrp[v];"
-           "[v][m]blend=all_mode=multiply:shortest=1,format=yuv420p")
+           "[v][m]blend=all_mode=multiply:shortest=0,format=yuv420p")
 
 
 def cut_atom(src, dst, start, end, fps, enc, dip, mdir):
     want = end - start
-    if lib.verify(dst, want):
+    if lib.verify(dst, want, tol=0):
         return "skip"
     dst.parent.mkdir(parents=True, exist_ok=True)
     mask = get_mask(want, dip, mdir)
     if mask is None:
         return "FAIL no mask"
-    fc = MASK_FC
+    fc = MASK_FC + f",trim=end_frame={want}"
 
     def attempt(seek_first):
         # Fast path: input seek (decode starts at the seek point).
@@ -82,9 +86,9 @@ def cut_atom(src, dst, start, end, fps, enc, dip, mdir):
         return lib.run(cmd)
 
     r = attempt(seek_first=True)
-    if r.returncode != 0 or not lib.verify(dst, want):
+    if r.returncode != 0 or not lib.verify(dst, want, tol=0):
         r = attempt(seek_first=False)
-    if r.returncode != 0 or not lib.verify(dst, want):
+    if r.returncode != 0 or not lib.verify(dst, want, tol=0):
         return f"FAIL {(r.stderr or '')[-160:]}"
     return "ok"
 
@@ -155,6 +159,8 @@ def main():
             if not src.exists():
                 lib.log(f"missing {tag}/{stem}.mp4 (run s01 first)")
                 continue
+            openings = (lib.opening_atoms(cfg, tag, stem, src, atoms)
+                        if cfg["dip"].get("skip_openings") else set())
             for idx, (start, end) in enumerate(atoms):
                 # Rate variants (every > 1): only every Nth beat dips,
                 # counted in WEAVE order. Off-beats get a flat mask
@@ -164,6 +170,11 @@ def main():
                 d = cfg["dip"]
                 if every > 1 and wpos.get((stem, idx), idx) % every != 0:
                     d = {**cfg["dip"], "floor": 1.0}
+                # Remedy (2026-12-15): opening atoms never dip, in any
+                # variant - see lib.opening_atoms. Same flat-mask path
+                # as off-beats, so color handling stays identical.
+                if idx in openings:
+                    d = {**d, "floor": 1.0}
                 jobs.append((stem, idx, src, out_dir / stem / f"a{idx:05d}.mp4",
                              start, end, d))
         # Pre-generate every mask SERIALLY before the pool starts:

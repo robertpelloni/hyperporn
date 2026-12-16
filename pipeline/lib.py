@@ -5,6 +5,7 @@ scripts in pipeline/steps/ contain only orchestration and docs.
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import time
@@ -47,11 +48,28 @@ def load_config():
     return cfg
 
 
+def _fps_from_rates(avg_s, r_s):
+    """Pick fps from ffprobe's two rate fields.
+
+    avg_frame_rate (nb_frames/duration) lies on concat-demuxer output
+    at ~70k-seam scale: a 33 GB build of exact 60 fps atoms probed
+    64.0 while r_frame_rate stayed 60/1 (2026-12-14) - the duration
+    header is the lying field.  Prefer the declared nominal rate when
+    it is a clean positive integer; otherwise use the average (NTSC
+    30000/1001, unknown 0/0)."""
+    def _rate(s):
+        num, _, den = s.partition("/")
+        d = float(den or 1)
+        return float(num) / d if d else 0.0
+    avg, nom = _rate(avg_s), _rate(r_s)
+    return nom if (nom.is_integer() and nom > 0) else avg
+
+
 def probe(path):
     """Return dict(w,h,fps,frames,dur) for a video file."""
     r = subprocess.run(
         [str(FP), "-v", "error", "-show_entries",
-         "stream=codec_type,width,height,avg_frame_rate,nb_frames",
+         "stream=codec_type,width,height,avg_frame_rate,r_frame_rate,nb_frames",
          "-show_entries", "format=duration", "-of", "json", str(path)],
         capture_output=True, text=True, timeout=900)
     try:
@@ -59,9 +77,8 @@ def probe(path):
         v = next(s for s in d["streams"] if s["codec_type"] == "video")
     except (ValueError, KeyError, StopIteration) as e:
         raise ValueError(f"probe failed: {path}") from e
-    num, _, den = v["avg_frame_rate"].partition("/")
-    rate = float(num) / float(den or 1) if float(den or 1) else 0.0
-    return {"w": v["width"], "h": v["height"], "fps": rate,
+    return {"w": v["width"], "h": v["height"],
+            "fps": _fps_from_rates(v["avg_frame_rate"], v["r_frame_rate"]),
             "frames": int(v.get("nb_frames") or 0),
             "dur": float(d["format"]["duration"])}
 
@@ -132,15 +149,22 @@ def free_gb(path=None):
     return shutil.disk_usage(path or WORK).free / 1e9
 
 
-def verify(path, expect_frames, expect_fps=60.0, expect_wh=(1920, 1080)):
-    """Frame-exact verification gate: True only if the file matches spec."""
+def verify(path, expect_frames, expect_fps=60.0, expect_wh=(1920, 1080), tol=None):
+    """Frame-exact verification gate: True only if the file matches spec.
+
+    tol: frame-count tolerance; defaults to FRAME_TOL.  Pass 0 for
+    atom-level cuts where per-atom drift accumulates over ~70k atoms
+    and the build-level check sums exact plan counts.
+    """
+    if tol is None:
+        tol = FRAME_TOL
     if not Path(path).exists():
         return False
     try:
         i = probe(path)
     except Exception:
         return False
-    return (abs(i["frames"] - expect_frames) <= FRAME_TOL
+    return (abs(i["frames"] - expect_frames) <= tol
             and abs(i["fps"] - expect_fps) < 0.5
             and (i["w"], i["h"]) == expect_wh)
 
@@ -193,10 +217,108 @@ def recipe_match(saved, cfg):
         return {"dip": {"floor": d.get("floor"),
                         "position": d.get("position"),
                         "width": float(d.get("width", 1.0)),
-                        "every": int(d.get("every", 1))},
+                        "every": int(d.get("every", 1)),
+                        "skip_openings": bool(d.get(
+                            "skip_openings", False))},
                 "bpm": r.get("bpm"), "fps": r.get("fps"),
                 "encoder": r.get("encoder")}
     return norm(saved) == norm(recipe(cfg))
+
+
+SCD_THRESHOLD = 10.0
+# A "scene" for the openings remedy lasts at least this long. These
+# sources strobe hard enough that raw scdet fires ~1,700 times on a
+# single clip (bcst, measured 2026-12-15); flashes arrive in bursts,
+# real scene starts are isolated. Keeping only the first frame of
+# each >= MIN_SCENE_FRAMES cluster cuts bcst to ~115 scenes (~4s
+# average shot length, its actual editing pace) while the specimen
+# hard cut (score 27.9) survives with a wide margin.
+MIN_SCENE_FRAMES = 120
+
+
+def scene_cuts(cfg, tag, stem, src):
+    """Frame indices where a new scene starts in a retimed clip.
+
+    Cached per (tag, stem) under paths["scenecuts"]; the cache records
+    the source size/mtime and is recomputed when either changes.
+    Detection: ffmpeg's scdet filter (threshold=0 tags every frame
+    with lavfi.scd.score); a frame whose score >= SCD_THRESHOLD is
+    the FIRST frame of a new scene. Calibrated 2026-12-15 on bcst:
+    the known hard cut at frame 3964 scores 27.9 while in-scene
+    motion stays <= ~3.5, so 10.0 separates with a wide margin.
+    (The select-filter 'scene' value was tried first and is useless
+    on this material: the same cut scores < 0.4 there because the
+    two scenes share a mean luma.)
+    """
+    cdir = WORK / cfg["paths"].get("scenecuts", "pipeline/out/scenecuts")
+    cf = cdir / tag / f"{stem}.json"
+    try:
+        st = src.stat()
+        sig = {"size": st.st_size, "mtime": int(st.st_mtime),
+               "threshold": SCD_THRESHOLD,
+               "min_scene": MIN_SCENE_FRAMES}
+    except OSError:
+        return []
+    if cf.exists():
+        try:
+            saved = json.loads(cf.read_text(encoding="utf-8"))
+            if all(saved.get(k) == v for k, v in sig.items()):
+                return saved["cuts"]
+        except (OSError, ValueError, KeyError):
+            pass
+    cmd = [str(FF), "-hide_banner", "-i", str(src),
+           "-vf", "scdet=threshold=0,metadata=print",
+           "-f", "null", "-"]
+    r = run(cmd)
+    # metadata=print emits one Parsed_metadata score line per frame,
+    # in decode order (= presentation order in these files), so the
+    # running index IS the frame number. (No frame: header lines are
+    # printed in this mode; an earlier parser that waited for them
+    # silently found zero cuts - caught by the bcst specimen check.)
+    cuts = []
+    frame = -1
+    for line in (r.stderr or "").splitlines():
+        if "Parsed_metadata" not in line:
+            continue
+        m = re.search(r"lavfi\.scd\.score=([0-9.]+)", line)
+        if not m:
+            continue
+        frame += 1
+        if float(m.group(1)) >= SCD_THRESHOLD:
+            cuts.append(frame)
+    cuts = sorted(set(cuts))
+    clustered, last = [], -MIN_SCENE_FRAMES
+    for c in cuts:
+        if c - last >= MIN_SCENE_FRAMES:
+            clustered.append(c)
+            last = c
+    cuts = clustered
+    cf.parent.mkdir(parents=True, exist_ok=True)
+    cf.write_text(json.dumps({**sig, "cuts": cuts}), encoding="utf-8")
+    return cuts
+
+
+def opening_atoms(cfg, tag, stem, src, atoms):
+    """Indices of atoms that OPEN a scene in their source clip.
+
+    Atom 0 always opens. Any atom whose [start, end) span holds the
+    first frame of a new scene is an opening atom, and so is the atom
+    immediately after it (the new scene's first FULL atom - together
+    they are the ~0.9s the eye reads as the scene's opening). Remedy
+    for the held-first-frame read at scene beginnings (diagnosis
+    2026-12-15): opening atoms are never dipped - the dip's
+    brightness pulse on a fresh scene's opening frames is what makes
+    the opening read as one held/stretched frame under the strobe
+    weave.
+    """
+    cuts = scene_cuts(cfg, tag, stem, src)
+    out = {0}
+    for idx, (start, end) in enumerate(atoms):
+        if any(start <= c < end for c in cuts):
+            out.add(idx)
+            if idx + 1 < len(atoms):
+                out.add(idx + 1)
+    return out
 
 
 def weave(grid, stems_a, stems_b):
@@ -348,7 +470,9 @@ def recipe(cfg):
     return {"dip": {"floor": cfg["dip"]["floor"],
                     "position": cfg["dip"]["position"],
                     "width": float(cfg["dip"].get("width", 1.0)),
-                    "every": int(cfg["dip"].get("every", 1))},
+                    "every": int(cfg["dip"].get("every", 1)),
+                    "skip_openings": bool(cfg["dip"].get(
+                        "skip_openings", False))},
             "bpm": cfg["bpm"], "fps": cfg["fps"],
             "encoder": cfg["encoder"]}
 

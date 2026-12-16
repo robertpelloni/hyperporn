@@ -131,9 +131,26 @@ def seed_dipped(tag, from_label, to_label, speed=None):
         return 0, 0
     src_d = lib.WORK / cfg_to["paths"]["atoms"] / lib.out_key(cfg_from, tag)
     dst_d = lib.WORK / cfg_to["paths"]["atoms"] / lib.out_key(cfg_to, tag)
+    # Remedy (2026-12-15): opening atoms are never seeded either - the
+    # full variant's copy may predate the no-dip-on-openings rule, and
+    # s04 cuts openings fresh with a flat mask when they are absent.
+    openings_cache = {}
+    if cfg_to["dip"].get("skip_openings"):
+        try:
+            grid = json.loads((lib.WORK / cfg_to["paths"]["beatgrid"] /
+                               f"{lib.grid_tag(cfg_to, tag)}.json")
+                              .read_text(encoding="utf-8"))["clips"]
+        except (OSError, ValueError, KeyError):
+            grid = {}
+        ret_root = lib.WORK / cfg_to["paths"]["retimed"]
+        for stem, atoms in grid.items():
+            openings_cache[stem] = lib.opening_atoms(
+                cfg_to, tag, stem, ret_root / tag / f"{stem}.mp4", atoms)
     n = 0
     for pos, (stem, idx, _, _) in enumerate(seq):
         if pos % every != 0:
+            continue
+        if idx in openings_cache.get(stem, set()):
             continue
         a = src_d / stem / f"a{idx:05d}.mp4"
         b = dst_d / stem / f"a{idx:05d}.mp4"
